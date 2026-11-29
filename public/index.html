@@ -1183,14 +1183,15 @@ function propsHTML() {
   const L = logicOf(q);
   const cond = (c, path) => {
     const src = before.find(x => x.id === c.q), choice = src && HIDEABLE.includes(src.type) && c.k == null;
+    const num = src && NUM_SRC.includes(c.k != null && src.type === 'multi' ? fieldType(src, c.k) : src.type);
     const a = `data-field="lc" data-path="${path}"`;
     return `<div class="lc-row">
       <select ${a} data-key="q" aria-label="Field">${opt('', 'Select field')}${before.map(x => x.type === 'multi'
         ? x.cols.map((_, k) => opt(`${x.id}:${k}`, `${qLabel(x)} › ${optLabel(x, k, 'cols')}`, c.k == null ? c.q : `${c.q}:${c.k}`)).join('')
         : opt(x.id, qLabel(x), c.q)).join('')}</select>
-      ${src ? `<select ${a} data-key="op" aria-label="Condition">${Object.entries(choice ? COND_CHOICE : COND_TEXT).map(([v, l]) => opt(v, l, c.op)).join('')}</select>
+      ${src ? `<select ${a} data-key="op" aria-label="Condition">${Object.entries(choice ? COND_CHOICE : num ? COND_NUM : COND_TEXT).map(([v, l]) => opt(v, l, c.op)).join('')}</select>
         ${c.op === 'answered' ? '' : choice ? `<select ${a} data-key="v" aria-label="Answer">${src.options.map((o, j) => opt(j, optLabel(src, j), c.v)).join('')}</select>`
-        : `<input ${a} data-key="v" placeholder="Value" value="${esc(c.v)}" aria-label="Value">`}` : ''}
+        : `<input ${a} data-key="v" ${num ? 'class="num" inputmode="decimal" placeholder="Number"' : 'placeholder="Value"'} value="${esc(c.v)}" aria-label="Value">`}` : ''}
       <button type="button" class="icon" data-act="lc-del" data-path="${path}" title="Remove condition">×</button>
     </div>`;
   };
@@ -1246,6 +1247,11 @@ app.addEventListener('toggle', e => {
 const otherLabel = f => ({ dv: 'އެހެނިހެން', dual: 'Other / އެހެނިހެން' })[f.lang] ?? 'Other';
 const COND_CHOICE = { is: 'Is', not: 'Is not', answered: 'Is answered' };
 const COND_TEXT = { is: 'Is', not: 'Is not', contains: 'Contains', answered: 'Is answered' };
+// Number answers compare as numbers: 'is' / 'not' are equal / not equal, so 5 and 5.0 match.
+const COND_NUM = { is: 'Equal to', not: 'Not equal to', gt: 'More than', gte: 'More than or equal to', lt: 'Less than', lte: 'Less than or equal to', answered: 'Is answered' };
+const NUM_SRC = ['number', 'scale', 'rating'];
+const NUM_OPS = { gt: (a, b) => a > b, gte: (a, b) => a >= b, lt: (a, b) => a < b, lte: (a, b) => a <= b };
+const toNum = x => (x = String(x ?? '').trim()) === '' ? NaN : Number(x);
 function renderProps() {
   const p = app.querySelector('.props');
   if (p) p.innerHTML = propsHTML();
@@ -2140,6 +2146,10 @@ function readAnswer(q, wrap) {
 function condHolds(c, src, v) {
   if (src.type === 'multi' && c.k != null) { v = v?.[src.cols[c.k]]; src = { type: fieldType(src, c.k) }; } // one field of a multi-type
   if (c.op === 'answered') return !blank(v ?? '');
+  if (NUM_SRC.includes(src.type)) { // compared as numbers; an empty or non-number answer matches only 'not equal to'
+    const a = toNum(v), b = toNum(c.v), ok = !isNaN(a) && !isNaN(b);
+    return NUM_OPS[c.op] ? ok && NUM_OPS[c.op](a, b) : (ok && a === b) === (c.op !== 'not');
+  }
   const hit = HIDEABLE.includes(src.type)
     ? [v ?? []].flat().some(x => optIndex(src, x) === +c.v)
     : c.op === 'contains' ? show(v).toLowerCase().includes(String(c.v ?? '').toLowerCase())

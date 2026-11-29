@@ -60,7 +60,7 @@ h1{font-size:24px;margin:0}
 .preview-bar span{font-weight:700;color:var(--teal-800)}
 .preview-bar .btn.exit{flex:none;padding:5px 12px;font-size:12px}
 
-/* Editor header, Fillout style: home and title | Edit / Results / Settings | tools, Preview, Publish */
+/* Editor header, Fillout style: home and title | Edit / Responses / Settings | tools, Preview, Publish */
 .edit-bar{position:sticky;top:0;z-index:5;background:#fff;height:60px;padding:0 12px;border-bottom:1px solid #e5e7eb;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px}
 .eb-left{display:flex;align-items:center;gap:8px;min-width:0}
 .eb-right{display:flex;align-items:center;justify-content:flex-end;gap:2px}
@@ -1098,7 +1098,7 @@ async function renderEditor(tab) {
       </div>
       <nav class="tabs">
         <a class="tab ${tab === 'questions' ? 'on' : ''}" href="#/edit/${f.id}">Edit</a>
-        <a class="tab ${tab === 'responses' ? 'on' : ''}" href="#/responses/${f.id}">Results <span class="count">${f.responseCount}</span></a>
+        <a class="tab ${tab === 'responses' ? 'on' : ''}" href="#/responses/${f.id}">Responses <span class="count">${f.responseCount}</span></a>
         <a class="tab ${tab === 'settings' ? 'on' : ''}" href="#/settings/${f.id}">Settings</a>
       </nav>
       <div class="eb-right">

@@ -1193,15 +1193,15 @@ function propsHTML() {
   const L = logicOf(q);
   const cond = (c, path) => {
     const src = before.find(x => x.id === c.q), choice = src && HIDEABLE.includes(src.type) && c.k == null;
-    const st = src && (c.k != null && src.type === 'multi' ? fieldType(src, c.k) : src.type), num = NUM_SRC.includes(st), date = st === 'date';
+    const st = src && (c.k != null && src.type === 'multi' ? fieldType(src, c.k) : src.type), num = NUM_SRC.includes(st), date = st === 'date', time = st === 'time';
     const a = `data-field="lc" data-path="${path}"`;
     return `<div class="lc-row">
       <select ${a} data-key="q" aria-label="Field">${opt('', 'Select field')}${before.map(x => x.type === 'multi'
         ? x.cols.map((_, k) => opt(`${x.id}:${k}`, `${qLabel(x)} › ${optLabel(x, k, 'cols')}`, c.k == null ? c.q : `${c.q}:${c.k}`)).join('')
         : opt(x.id, qLabel(x), c.q)).join('')}</select>
-      ${src ? `<select ${a} data-key="op" aria-label="Condition">${Object.entries(choice ? COND_CHOICE : num ? COND_NUM : date ? COND_DATE : COND_TEXT).map(([v, l]) => opt(v, l, c.op)).join('')}</select>
+      ${src ? `<select ${a} data-key="op" aria-label="Condition">${Object.entries(choice ? COND_CHOICE : num ? COND_NUM : date ? COND_DATE : time ? COND_TIME : COND_TEXT).map(([v, l]) => opt(v, l, c.op)).join('')}</select>
         ${c.op === 'answered' ? '' : choice ? `<select ${a} data-key="v" aria-label="Answer">${src.options.map((o, j) => opt(j, optLabel(src, j), c.v)).join('')}</select>`
-        : date ? `<input type="date" ${a} data-key="v" value="${esc(c.v)}" aria-label="Date">`
+        : date || time ? `<input type="${st}" ${a} data-key="v" value="${esc(c.v)}" aria-label="${date ? 'Date' : 'Time'}">`
         : `<input ${a} data-key="v" ${num ? 'class="num" inputmode="decimal" placeholder="Number"' : 'placeholder="Value"'} value="${esc(c.v)}" aria-label="Value">`}` : ''}
       <button type="button" class="icon" data-act="lc-del" data-path="${path}" title="Remove condition">×</button>
     </div>`;
@@ -1263,6 +1263,8 @@ const COND_NUM = { is: 'Equal to', not: 'Not equal to', gt: 'More than', gte: 'M
 const NUM_SRC = ['number', 'scale', 'rating'];
 // Dates compare by day: on, before, after. The condition's value is kept as yyyy-mm-dd (the editor's date picker); older rules typed it in the field's format.
 const COND_DATE = { is: 'On', not: 'Not on', lt: 'Before', gt: 'After', lte: 'On or before', gte: 'On or after', answered: 'Is answered' };
+// Times likewise, by minute after midnight; the value is kept as HH:mm (the editor's time picker).
+const COND_TIME = { is: 'At', not: 'Not at', lt: 'Before', gt: 'After', lte: 'At or before', gte: 'At or after', answered: 'Is answered' };
 const NUM_OPS = { gt: (a, b) => a > b, gte: (a, b) => a >= b, lt: (a, b) => a < b, lte: (a, b) => a <= b };
 const toNum = x => (x = String(x ?? '').trim()) === '' ? NaN : Number(x);
 function renderProps() {
@@ -2159,10 +2161,11 @@ function readAnswer(q, wrap) {
 function condHolds(c, src, v) {
   if (src.type === 'multi' && c.k != null) { v = v?.[src.cols[c.k]]; src = { type: fieldType(src, c.k), fmt: fieldFmt(src, c.k) }; } // one field of a multi-type
   if (c.op === 'answered') return !blank(v ?? '');
-  const date = src.type === 'date', fmt = src.fmt || DEF_FMT.date;
-  if ((date || NUM_SRC.includes(src.type)) && c.op !== 'contains') { // compared as numbers (dates as days); an empty or unreadable answer matches only 'not equal to' / 'not on'
-    const a = date ? parseDate(show(v), fmt)?.getTime() ?? NaN : toNum(v);
-    const b = date ? (parseDate(String(c.v ?? ''), 'yyyy-mm-dd') ?? parseDate(String(c.v ?? ''), fmt))?.getTime() ?? NaN : toNum(c.v), ok = !isNaN(a) && !isNaN(b);
+  const stamp = ['date', 'time'].includes(src.type), fmt = src.fmt || DEF_FMT[src.type];
+  if ((stamp || NUM_SRC.includes(src.type)) && c.op !== 'contains') { // compared as numbers (dates as days, times as minutes); an empty or unreadable answer matches only 'not equal to' / 'not on' / 'not at'
+    const when = src.type === 'time' ? parseTime : (x, f) => parseDate(x, f)?.getTime(), cv = String(c.v ?? '');
+    const a = stamp ? when(show(v), fmt) ?? NaN : toNum(v);
+    const b = stamp ? when(cv, src.type === 'time' ? 'HH:mm' : 'yyyy-mm-dd') ?? when(cv, fmt) ?? NaN : toNum(c.v), ok = !isNaN(a) && !isNaN(b);
     return NUM_OPS[c.op] ? ok && NUM_OPS[c.op](a, b) : (ok && a === b) === (c.op !== 'not');
   }
   const hit = HIDEABLE.includes(src.type)

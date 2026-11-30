@@ -182,6 +182,16 @@ h1{font-size:24px;margin:0}
   .edit-bar{height:auto;grid-template-columns:1fr auto;padding:8px 12px}
   .edit-bar .tabs{grid-row:2;grid-column:1 / -1;justify-self:center}
 }
+/* Phones: the header's buttons get tighter so the row fits the screen; the title gives way first */
+@media (max-width:600px){
+  .edit-bar{grid-template-columns:auto 1fr;gap:8px;padding:8px}
+  .eb-title{display:none}
+  .eb-left{min-width:auto}
+  .eb-right .icon-btn{width:34px;height:34px}
+  .edit-bar .eb-right .btn{margin-inline-start:4px;padding:6px 10px}
+  .edit-bar .tabs{width:auto}
+}
+@media (max-width:359px){.edit-bar{gap:4px}.eb-right .icon-btn{width:28px}.edit-bar .eb-right .btn{padding:6px 8px}.edit-bar .brand-mini img{height:28px}}
 .pub-row{margin:16px 0 4px;justify-content:space-between;width:100%}
 
 /* Settings tab */

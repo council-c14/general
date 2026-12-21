@@ -313,6 +313,11 @@ input[type=radio]:focus-visible,input[type=checkbox]:focus-visible{outline:3px s
 .tile{background:#fff;border-radius:14px;border-top:8px solid var(--teal-700);padding:16px;display:flex;flex-direction:column;gap:8px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 .tile-name{color:var(--ink);font-weight:700;text-decoration:none;font-size:16px;word-break:break-word}
 .tile-name:hover{color:var(--teal-700)}
+/* Form templates on the home page: a tile per template, set apart from your own forms */
+.page-head.sub{margin-top:28px}
+.page-head.sub h2{margin:0;font-size:20px}
+.tile.tpl{border-top-color:var(--teal-900)}
+.tile.tpl .tile-name{font-size:17px}
 .meta{color:var(--muted);font-size:13px}
 .actions{display:flex;gap:6px;margin-top:auto;flex-wrap:wrap}
 
@@ -1041,6 +1046,12 @@ async function renderHome() {
         <button class="btn ghost small" data-act="del-form" data-id="${f.id}">Delete</button>
       </div>
     </article>`;
+  const tplTile = (t, i) => `
+    <article class="tile tpl">
+      <span class="tile-name ${t.lang === 'dv' ? 'dv' : ''}">${esc(t.title)}</span>
+      <div class="meta">${t.name} · ${t.questions().filter(isQuestion).length} questions</div>
+      <div class="actions"><button class="btn primary small" data-act="use-tpl" data-tpl="${i}">Use template</button></div>
+    </article>`;
   shell(`
     <div class="page-head">
       <h1>My forms</h1>
@@ -1048,7 +1059,9 @@ async function renderHome() {
     </div>
     ${forms.length
       ? `<div class="grid">${forms.map(tile).join('')}</div>`
-      : `<section class="card empty">No forms yet. Create one to start collecting responses.</section>`}`,
+      : `<section class="card empty">No forms yet. Create one to start collecting responses.</section>`}
+    <div class="page-head sub"><h2>Form templates</h2></div>
+    <div class="grid">${TEMPLATES.map(tplTile).join('')}</div>`,
     BRAND);
 }
 
@@ -1061,7 +1074,65 @@ langDialog.addEventListener('click', e => {
   if (e.target.closest('[data-close]')) langDialog.close();
 });
 
-async function newForm(lang) {
+// Form templates: ready-made forms on the home page. "Use template" saves a copy as a new form, which then edits like any other.
+// ponytail: templates live here in code; move them to storage if staff need to make their own.
+const TQ = (type, text, more = {}) => ({ ...newQ(), type, text, required: false, ...more });
+const TSEC = (text, more = {}) => ({ ...newBlock('section'), text, ...more });
+const PARENT = (who, extra = []) => [
+  TQ('short', 'ފުރިހަމަ ނަން', { half: true, required: who === 'g' }),
+  TQ('short', 'އައިޑީ ކާޑު ނަންބަރު', { half: true, required: who === 'g' }),
+  TQ('short', 'ދާއިމީ އެޑްރެސް (އަތޮޅާއި ރަށާއެކު)'),
+  TQ('short', 'މިހާރު އުޅޭ އެޑްރެސް (އަތޮޅާއި ރަށާއެކު)'),
+  TQ('number', 'މޯބައިލް ފޯނު ނަންބަރު', { half: true, required: who === 'g' }),
+  TQ('date', 'އުފަން ތާރީޚު', { half: true }),
+  TQ('radio', 'އަދާކުރާ ވަޒީފާގެ މަޢުލޫމާތު', { options: ['ވަގުތީ', 'ދާއިމީ', 'އަމިއްލަ ވިޔަފާރި', 'ވަޒީފާ އަދާނުކުރޭ'], choiceCols: 4 }),
+  ...extra,
+];
+const DOSES = ['ފުރަތަމަ ޑޯސް', 'ދެވަނަ ޑޯސް', 'ތިންވަނަ ޑޯސް'];
+const TEMPLATES = [{
+  name: 'Preschool admission form',
+  lang: 'dv',
+  title: 'މާއުނގޫދޫ ޕްރީސްކޫލަށް ދަރިވަރުން ވައްދަން އެދޭ ފޯމު',
+  description: '',
+  questions: () => [
+    TSEC('ކުއްޖާގެ މަޢުލޫމާތު', { newPage: false }),
+    TQ('short', 'ފުރިހަމަ ނަން އައިޑީ ކާޑުގައި ވާގޮތަށް (ދިވެހިން)', { half: true, required: true }),
+    TQ('short', 'ފުރިހަމަ ނަން (އިނގިރޭސިން)', { half: true, required: true }),
+    TQ('radio', 'ޖިންސު', { options: ['އަންހެން', 'ފިރިހެން'], choiceCols: 2, required: true }),
+    TQ('short', 'އައިޑީ ކާޑު ނަންބަރު', { half: true, required: true }),
+    TQ('date', 'އުފަން ތާރީޚު (މީލާދީ)', { half: true, required: true }),
+    TQ('short', 'ދާއިމީ އެޑްރެސް (އަތޮޅާއި ރަށާއެކު)', { required: true }),
+    TQ('short', 'މިހާރު ދިރިއުޅޭ އެޑްރެސް (ގޭގެ ނަމާއި މަގުގެ ނަން)', { required: true }),
+    TQ('multi', 'ދަރިވަރު ދިރިއުޅެނީ ދާއިމީ އެޑްރެހުގައި ނޫންނަމަ، މިހާރު ދިރިއުޅޭ ގޭގެ ވެރިފަރާތުގެ މަޢުލޫމާތު', { cols: ['ނަން', 'އެޑްރެސް', 'ފޯނު ނަންބަރު'], fieldTypes: ['short', 'short', 'number'] }),
+    TQ('radio', 'މައިންބަފައިންގެ ކައިވެނީގެ ހާލަތު', { options: ['އިނދެގެން', 'ވަރިކޮށްފައި', 'ވަފާތުވެފައި'], choiceCols: 3, required: true }),
+    TSEC('ބައްޕަގެ މަޢުލޫމާތު'), ...PARENT('f'),
+    TSEC('މަންމަގެ މަޢުލޫމާތު', { newPage: false }), ...PARENT('m'),
+    TSEC('ބެލެނިވެރިޔާގެ މަޢުލޫމާތު', { newPage: false }), ...PARENT('g', [TQ('short', 'ކުއްޖާއާ ހުރި ގުޅުން', { required: true })]),
+    TSEC('ކުއްޖާއަށް ދޭންޖެހޭ ވެކްސިން ދިން ތާރީޚު', { desc: 'ވެކްސިން ކާޑުގައިވާ ގޮތަށް' }),
+    TQ('date', 'ބީ.ސީ.ޖީ. ވެކްސިން', { half: true }),
+    TQ('date', 'ހެޕަޓައިޓިސް ބީ. ވެކްސިން', { half: true }),
+    TQ('multi', 'ޑީ.ޕީ.ޓީ. ވެކްސިން', { cols: DOSES, fieldTypes: ['date', 'date', 'date'] }),
+    TQ('multi', 'ޕޯލިއޯ ވެކްސިން', { cols: DOSES, fieldTypes: ['date', 'date', 'date'] }),
+    TQ('date', 'ޕޯލިއޯ ވެކްސިން: ހަތަރުވަނަ ޑޯސް', { half: true }),
+    TQ('date', 'މީޒަލްސް ވެކްސިން', { half: true }),
+    TQ('date', 'އެމް.އެމް.އާރް. ވެކްސިން', { half: true }),
+    TSEC('ސިއްޙީ ހާލަތު', { newPage: false }),
+    TQ('checkbox', 'ތިރީގައިވާ އެއްވެސް ހާލަތެއް (ސިއްޙީ އަދި/ނުވަތަ ނަފްސާނީ) ދަރިވަރަކަށް ދިމާވެފައިވާނަމަ ފާހަގަ ޖައްސަވާ', {
+      id: 'tpl-health', choiceCols: 3, other: true,
+      options: ['ސަރުޖަރީ', 'އެލަރޖީ', 'އަޑު އިވުމުގެ މައްސަލަ', 'ހަކުރު ބަލި', 'އެންޖައިޓީ', 'ހައިޕަރއެކްޓިވިޓީ', 'ފެނުމުގެ ދަތިކަން', 'އުނގެނުމުގެ ދަތިކަން', 'ފިޓުލެބުން', 'ބޯކައި ރިއްސުން', 'ޑިޕްރެޝަން', 'އެޕިލެޕްސީ', 'ވާހަކަދެއްކުމުގެ ދަތިކަން', 'ނިދުމުގެ ދަތިކަން'] }),
+    TQ('paragraph', 'މިއިން އެއްވެސް ހާލަތެއް ދިމާވެފައިވާނަމަ އެކަމުގެ ތަފްސީލު', { logic: { when: 'show', join: 'and', items: [{ q: 'tpl-health', op: 'answered', v: '' }] } }),
+    TQ('paragraph', 'ދަރިވަރު އުނގެނުމާއި އެހެނިހެން ހަރަކާތްތަކުގައި ބައިވެރިވުމުގައި އެއްވެސް ކަހަލަ ދަތިތަކެއްވާނަމަ، އެކަން ބަޔާންކުރައްވާ'),
+    TSEC('ބެލެނިވެރިޔާގެ އިޤްރާރު', { desc: 'މި ފޯމުގައި އަޅުގަނޑު ދީފައިވާ ހުރިހާ މަޢުލޫމާތަކީ ތެދު މަޢުލޫމާތެވެ. އަދި ދަރިވަރު ސްކޫލަށް ވައްދައިފިނަމަ، ސްކޫލުގެ ޤަވާއިދުތަކާއި އުސޫލުތަކަށް ތަބާވާނެކަމަށް އަޅުގަނޑު ވަޢުދުވަމެވެ.' }),
+    TQ('short', 'ދަރިވަރު ވައްދަން އެދޭ ގްރޭޑް', { required: true }),
+    TQ('short', 'ބެލެނިވެރިޔާގެ ނަން', { required: true }),
+    TQ('checkbox', 'އިޤްރާރު', { options: ['މަތީގައިވާ އިޤްރާރަށް އަޅުގަނޑު އެއްބަސްވަމެވެ'], required: true }),
+    TSEC('ފޯމާއެކު ހުށަހަޅަންޖެހޭ ތަކެތި', { newPage: false, desc: 'ފައިލެއްގެ ބޮޑުމިނަކީ 1.5mb އަށްވުރެ ކުޑަ މިނެކެވެ' }),
+    TQ('file', 'ކުއްޖާގެ އައިޑެންޓިޓީ ކާޑުގެ ކޮޕީ / އުފަންދުވަހުގެ ސެޓްފިކެޓުގެ ކޮޕީ', { required: true }),
+    TQ('file', 'ބެލެނިވެރިޔާގެ އައި.ޑީ. ކާޑުގެ ކޮޕީ'),
+    TQ('file', 'ވެކްސިން ދީފައިވާ ގޮތް އެނގޭނެ ވެކްސިން ކާޑުގެ ކޮޕީ'),
+  ],
+}];
+async function newForm(lang, tpl) {
   const f = {
     id: uid(),
     lang,
@@ -1071,6 +1142,7 @@ async function newForm(lang) {
     descriptionDv: '',
     questions: [newQ()],
     responses: [],
+    ...(tpl && { lang: tpl.lang, title: tpl.title, description: tpl.description, questions: tpl.questions() }),
   };
   await api(`forms/${f.id}`, { method: 'PUT', body: f }).catch(failed);
   location.hash = `#/edit/${f.id}`;
@@ -1687,6 +1759,7 @@ app.addEventListener('click', e => {
 
   switch (btn.dataset.act) {
     case 'new': return langDialog.showModal();
+    case 'use-tpl': return newForm(null, TEMPLATES[+btn.dataset.tpl]);
     case 'del-form':
       if (!confirm('Delete this form and all its responses?')) return;
       return api(`forms/${btn.dataset.id}`, { method: 'DELETE' })

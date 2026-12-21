@@ -3,10 +3,14 @@
 //         POST /api/forms/:id/files (raw body), GET /api/files/:fileId
 
 const json = (data, status = 200) => Response.json(data, { status });
-// Uploaded files (answers and form images) live in D1.
-// ponytail: D1 caps a row near 2 MB, so files stop at 1.5 MB; move to an R2 bucket for bigger ones.
+// Uploaded files (answers and form images) live in D1. A row holds at most about 2 MB, so a file is kept in 1 MB parts:
+// the first in `files`, the rest in `file_parts` by sequence number.
+// ponytail: files stop at 2 MB; move them to an R2 bucket for bigger ones.
 const FILES = 'CREATE TABLE IF NOT EXISTS files (id TEXT PRIMARY KEY, form_id TEXT NOT NULL, name TEXT NOT NULL, type TEXT NOT NULL, data BLOB NOT NULL)';
-const MAX_FILE = 1.5 * 1024 * 1024;
+const PARTS = 'CREATE TABLE IF NOT EXISTS file_parts (id TEXT NOT NULL, seq INTEGER NOT NULL, data BLOB NOT NULL, PRIMARY KEY (id, seq))';
+const MAX_FILE = 2 * 1024 * 1024;
+const PART = 1000 * 1000;
+const tables = db => db.batch([db.prepare(FILES), db.prepare(PARTS)]);
 
 export async function onRequest({ request, env, params }) {
   const [kind, id, sub, rid] = [].concat(params.route || []);
@@ -14,12 +18,16 @@ export async function onRequest({ request, env, params }) {
   const method = request.method;
 
   if (kind === 'files' && id && method === 'GET') {
-    await db.prepare(FILES).run();
+    await tables(db);
     const file = await db.prepare('SELECT name, type, data FROM files WHERE id = ?').bind(id).first();
     if (!file) return json({ error: 'Not found' }, 404);
+    const { results: parts } = await db.prepare('SELECT data FROM file_parts WHERE id = ? ORDER BY seq').bind(id).all();
+    const chunks = [file.data, ...parts.map(p => p.data)].map(d => new Uint8Array(d));
+    const body = new Uint8Array(chunks.reduce((n, c) => n + c.length, 0));
+    chunks.reduce((at, c) => (body.set(c, at), at + c.length), 0);
     // Images show inline; anything else downloads, so an uploaded page can't run on this site.
     const inline = /^image\/(png|jpeg|gif|webp)$/.test(file.type);
-    return new Response(new Uint8Array(file.data), {
+    return new Response(body, {
       headers: {
         'Content-Type': inline ? file.type : 'application/octet-stream',
         'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(file.name)}`,
@@ -46,8 +54,9 @@ export async function onRequest({ request, env, params }) {
       if (!row) return json({ error: 'Not found' }, 404);
       // Files uploaded with this response go too.
       const fileIds = [...row.answers.matchAll(/\/api\/files\/([\w-]+)/g)].map(m => m[1]);
-      await db.prepare(FILES).run();
+      await tables(db);
       await db.batch([
+        ...fileIds.map(f => db.prepare('DELETE FROM file_parts WHERE id IN (SELECT id FROM files WHERE id = ? AND form_id = ?)').bind(f, id)),
         ...fileIds.map(f => db.prepare('DELETE FROM files WHERE id = ? AND form_id = ?').bind(f, id)),
         db.prepare('DELETE FROM responses WHERE id = ?').bind(rid),
       ]);
@@ -80,9 +89,14 @@ export async function onRequest({ request, env, params }) {
     if (data.byteLength > MAX_FILE) return json({ error: 'File too large' }, 413);
     const fid = crypto.randomUUID();
     const name = decodeURIComponent(request.headers.get('X-File-Name') || 'file').slice(0, 200);
-    await db.prepare(FILES).run();
-    await db.prepare('INSERT INTO files (id, form_id, name, type, data) VALUES (?, ?, ?, ?, ?)')
-      .bind(fid, id, name, request.headers.get('Content-Type') || 'application/octet-stream', data).run();
+    await tables(db);
+    const part = n => data.slice(n * PART, (n + 1) * PART);
+    await db.batch([
+      db.prepare('INSERT INTO files (id, form_id, name, type, data) VALUES (?, ?, ?, ?, ?)')
+        .bind(fid, id, name, request.headers.get('Content-Type') || 'application/octet-stream', part(0)),
+      ...Array.from({ length: Math.ceil(data.byteLength / PART) - 1 }, (_, n) =>
+        db.prepare('INSERT INTO file_parts (id, seq, data) VALUES (?, ?, ?)').bind(fid, n + 1, part(n + 1))),
+    ]);
     return json({ id: fid, url: `/api/files/${fid}` }, 201);
   }
 
@@ -107,8 +121,9 @@ export async function onRequest({ request, env, params }) {
   }
 
   if (method === 'DELETE') {
-    await db.prepare(FILES).run();
+    await tables(db);
     await db.batch([
+      db.prepare('DELETE FROM file_parts WHERE id IN (SELECT id FROM files WHERE form_id = ?)').bind(id),
       db.prepare('DELETE FROM files WHERE form_id = ?').bind(id),
       db.prepare('DELETE FROM responses WHERE form_id = ?').bind(id),
       db.prepare('DELETE FROM forms WHERE id = ?').bind(id),

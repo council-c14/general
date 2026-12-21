@@ -23,6 +23,14 @@ CREATE TABLE IF NOT EXISTS files (
   data BLOB NOT NULL
 );
 
+-- A file's parts after the first (D1 rows hold about 2 MB). Created on first upload by the API as well.
+CREATE TABLE IF NOT EXISTS file_parts (
+  id TEXT NOT NULL,
+  seq INTEGER NOT NULL,
+  data BLOB NOT NULL,
+  PRIMARY KEY (id, seq)
+);
+
 -- Billing app (quotations, invoices, customers). Created on first request by the API as well.
 CREATE TABLE IF NOT EXISTS billing (
   kind TEXT NOT NULL,

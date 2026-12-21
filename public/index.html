@@ -453,6 +453,9 @@ input[type=radio]:focus-visible,input[type=checkbox]:focus-visible{outline:3px s
 .fill-foot{display:flex;justify-content:space-between;align-items:center;margin-top:24px;gap:12px}
 /* Dhivehi forms: Submit and Next on the right, Clear form on the left. */
 [dir=rtl] .fill-foot [type=reset]{order:1}
+.fill-foot.nav-left{justify-content:left} /* a form setting: Back, Next and Submit on the left, in either direction */
+.sign-pad{display:block;width:100%;max-width:600px;aspect-ratio:3/1;border:1.5px dashed var(--line);border-radius:10px;background:#fff;touch-action:none;cursor:crosshair}
+.sign-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px}
 .thanks{text-align:center;padding:40px 24px}
 .thanks h2{color:var(--teal-800);margin-top:0}
 .thanks h2.dv{margin-bottom:0;line-height:1.3}
@@ -579,17 +582,18 @@ const TYPES = {
   date: 'Date',
   time: 'Time',
   multi: 'Multi-type',
+  sign: 'Signature',
 };
-// Multi-type: 2 to 3 labelled inputs in one question (house name, atoll, island). Labels in q.cols, input types in q.fieldTypes,
+// Multi-type: 2 to 4 labelled inputs in one question (house name, atoll, island). Labels in q.cols, input types in q.fieldTypes,
 // a dropdown field's choices in q.fieldOptions[k] as text, one per line.
 const FIELD_TYPES = ['short', 'number', 'paragraph', 'dropdown', 'date', 'time'];
-const MAX_FIELDS = 3;
+const MAX_FIELDS = 4;
 const fieldType = (q, k) => FIELD_TYPES.includes(q.fieldTypes?.[k]) ? q.fieldTypes[k] : 'short';
 const fieldFmt = (q, k) => q.fieldFmts?.[k] || DEF_FMT[fieldType(q, k)];
 const fieldChoices = (q, k) => (q.fieldOptions?.[k] ?? '').split('\n').map(o => o.trim()).filter(Boolean);
 // The type menu, split into groups by dividers.
-const TYPE_GROUPS = [['short', 'number', 'paragraph'], ['radio', 'checkbox', 'dropdown'], ['file', 'multi'], ['scale', 'rating', 'mcgrid', 'cbgrid', 'table'], ['date', 'time']];
-const FAUX = { short: 'Short answer text', number: 'Number', paragraph: 'Long answer text', date: 'Date', time: 'Time', scale: '1 to 5', rating: '★★★★★', file: 'File upload (up to 1.5 MB)' };
+const TYPE_GROUPS = [['short', 'number', 'paragraph'], ['radio', 'checkbox', 'dropdown'], ['file', 'multi', 'sign'], ['scale', 'rating', 'mcgrid', 'cbgrid', 'table'], ['date', 'time']];
+const FAUX = { short: 'Short answer text', number: 'Number', paragraph: 'Long answer text', date: 'Date', time: 'Time', scale: '1 to 5', rating: '★★★★★', file: 'File upload (up to 2 MB)', sign: 'Signature: draw or choose a file' };
 // Placeholder text on Dhivehi forms. dvText() picks the Dhivehi wording when the open form is Dhivehi.
 const DV = {
   'Untitled form': 'ފޯމުގެ ސުރުޙީ',
@@ -602,7 +606,8 @@ const DV = {
   Field: 'ސުރުޙީ',
   'Short answer text': 'ކުރު ޖަވާބު',
   'Long answer text': 'ދިގު ޖަވާބު',
-  'File upload (up to 1.5 MB)': 'ފައިލް އަޕްލޯޑް',
+  'File upload (up to 2 MB)': 'ފައިލް އަޕްލޯޑް',
+  'Signature: draw or choose a file': 'ސޮއި: ކުރަހާ ނުވަތަ ފައިލް ނަންގަވާ',
   '1 to 5': '1 އިން 5 އަށް',
   Date: 'ތާރީޚް',
   Time: 'ގަޑި',
@@ -632,7 +637,7 @@ const hasCols = t => [...GRIDS, 'table', 'multi'].includes(t);
 // Items that sit between questions but take no answer.
 const BLOCKS = { text: 'Title and description', image: 'Image', video: 'Video', section: 'Section' };
 const isQuestion = q => !(q.type in BLOCKS);
-const MAX_FILE = 1.5 * 1024 * 1024; // matches the server limit
+const MAX_FILE = 2 * 1024 * 1024; // matches the server limit
 const safeSrc = s => typeof s === 'string' && s.startsWith('/api/files/') ? s : '';
 const ytId = url => url?.match(/(?:youtu\.be\/|[?&]v=|embed\/|shorts\/)([\w-]{11})/)?.[1];
 const videoHTML = url => ytId(url) ? `<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/${ytId(url)}" title="Video" allowfullscreen></iframe></div>` : '';
@@ -1078,58 +1083,71 @@ langDialog.addEventListener('click', e => {
 // ponytail: templates live here in code; move them to storage if staff need to make their own.
 const TQ = (type, text, more = {}) => ({ ...newQ(), type, text, required: false, ...more });
 const TSEC = (text, more = {}) => ({ ...newBlock('section'), text, ...more });
-const PARENT = (who, extra = []) => [
-  TQ('short', 'ފުރިހަމަ ނަން', { half: true, required: who === 'g' }),
-  TQ('short', 'އައިޑީ ކާޑު ނަންބަރު', { half: true, required: who === 'g' }),
-  TQ('short', 'ދާއިމީ އެޑްރެސް (އަތޮޅާއި ރަށާއެކު)'),
-  TQ('short', 'މިހާރު އުޅޭ އެޑްރެސް (އަތޮޅާއި ރަށާއެކު)'),
-  TQ('number', 'މޯބައިލް ފޯނު ނަންބަރު', { half: true, required: who === 'g' }),
-  TQ('date', 'އުފަން ތާރީޚު', { half: true }),
-  TQ('radio', 'އަދާކުރާ ވަޒީފާގެ މަޢުލޫމާތު', { options: ['ވަގުތީ', 'ދާއިމީ', 'އަމިއްލަ ވިޔަފާރި', 'ވަޒީފާ އަދާނުކުރޭ'], choiceCols: 4 }),
-  ...extra,
+const ADDR = { cols: ['އެޑްރެސް', 'އަތޮޅު', 'ރަށް'], fieldTypes: ['short', 'short', 'short'] };
+// A parent's details; ids like tpl-m-name (mother), tpl-f-name (father), tpl-g-name (guardian) let the guardian copy them.
+const PARENT = who => [
+  TQ('short', 'ފުރިހަމަ ނަން', { id: `tpl-${who}-name`, half: true }),
+  TQ('short', 'އައިޑީ ކާޑު ނަންބަރު', { id: `tpl-${who}-idcard`, half: true }),
+  TQ('multi', 'ދާއިމީ އެޑްރެސް', { id: `tpl-${who}-home`, ...ADDR }),
+  TQ('multi', 'މިހާރު ދިރިއުޅޭ އެޑްރެސް', { id: `tpl-${who}-now`, ...ADDR }),
+  TQ('number', 'މޯބައިލް ފޯނު ނަންބަރު', { id: `tpl-${who}-phone`, half: true }),
+  TQ('date', 'އުފަން ތާރީޚު', { id: `tpl-${who}-dob`, half: true }),
+  TQ('radio', 'އަދާކުރާ ވަޒީފާގެ މަޢުލޫމާތު', { id: `tpl-${who}-job`, options: ['ވަގުތީ', 'ދާއިމީ', 'އަމިއްލަ ވިޔަފާރި', 'ވަޒީފާ އަދާނުކުރޭ'], choiceCols: 4 }),
 ];
-const DOSES = ['ފުރަތަމަ ޑޯސް', 'ދެވަނަ ޑޯސް', 'ތިންވަނަ ޑޯސް'];
+// The guardian: the mother, the father (their details copied in, to check and complete) or someone else (typed in).
+// Everything but the date of birth is required, so details missing above are filled in here.
+const shownWhen = (q, op = 'answered', v = '') => ({ logic: { when: 'show', join: 'and', items: [{ q, op, v }] } });
+const GUARDIAN = () => [
+  TQ('radio', 'ބެލެނިވެރިޔާއަކީ', { id: 'tpl-g-who', options: ['މަންމަ', 'ބައްޕަ', 'އެހެން ފަރާތެއް'], choiceCols: 3, required: true }),
+  ...PARENT('g').map(q => ({ ...q, required: !q.id.endsWith('-dob'), ...shownWhen('tpl-g-who'),
+    copyFrom: { q: 'tpl-g-who', from: { 0: q.id.replace('-g-', '-m-'), 1: q.id.replace('-g-', '-f-') } } })),
+  TQ('radio', 'ކުއްޖާއާ ހުރި ގުޅުން', { options: ['ކާފަ', 'މާމަ', 'ބޮޑުބޭބެ', 'ކުޑަބޭބެ', 'ބޮޑުދައިތަ', 'ކުޑަދައިތަ'], other: true, choiceCols: 3, required: true, ...shownWhen('tpl-g-who', 'is', '2') }),
+];
+const DOSES = ['ފުރަތަމަ ޑޯސް', 'ދެވަނަ ޑޯސް', 'ތިންވަނަ ޑޯސް', 'ހަތަރުވަނަ ޑޯސް'];
+const PAPERS = 'image/*,application/pdf,.pdf';
 const TEMPLATES = [{
   name: 'Preschool admission form',
   lang: 'dv',
   title: 'މާއުނގޫދޫ ޕްރީސްކޫލަށް ދަރިވަރުން ވައްދަން އެދޭ ފޯމު',
   description: '',
+  // No "(optional)" marks, no Clear form button, and Back / Next / Submit on the left.
+  settings: { hideTags: true, noClear: true, navLeft: true },
   questions: () => [
     TSEC('ކުއްޖާގެ މަޢުލޫމާތު', { newPage: false }),
-    TQ('short', 'ފުރިހަމަ ނަން އައިޑީ ކާޑުގައި ވާގޮތަށް (ދިވެހިން)', { half: true, required: true }),
+    TQ('short', 'ފުރިހަމަ ނަން (ދިވެހިން) - އައި.ޑީ ކާޑުގައި ވާގޮތަށް', { half: true, required: true }),
     TQ('short', 'ފުރިހަމަ ނަން (އިނގިރޭސިން)', { half: true, required: true }),
     TQ('radio', 'ޖިންސު', { options: ['އަންހެން', 'ފިރިހެން'], choiceCols: 2, required: true }),
     TQ('short', 'އައިޑީ ކާޑު ނަންބަރު', { half: true, required: true }),
-    TQ('date', 'އުފަން ތާރީޚު (މީލާދީ)', { half: true, required: true }),
-    TQ('short', 'ދާއިމީ އެޑްރެސް (އަތޮޅާއި ރަށާއެކު)', { required: true }),
-    TQ('short', 'މިހާރު ދިރިއުޅޭ އެޑްރެސް (ގޭގެ ނަމާއި މަގުގެ ނަން)', { required: true }),
+    TQ('date', 'އުފަން ތާރީޚް', { half: true, required: true }),
+    TQ('multi', 'ދާއިމީ އެޑްރެސް', { ...ADDR, required: true }),
+    TQ('multi', 'މިހާރު ދިރިއުޅޭ އެޑްރެސް', { cols: ['އެޑްރެސް', 'މަގުގެ ނަން'], fieldTypes: ['short', 'short'], required: true }),
     TQ('multi', 'ދަރިވަރު ދިރިއުޅެނީ ދާއިމީ އެޑްރެހުގައި ނޫންނަމަ، މިހާރު ދިރިއުޅޭ ގޭގެ ވެރިފަރާތުގެ މަޢުލޫމާތު', { cols: ['ނަން', 'އެޑްރެސް', 'ފޯނު ނަންބަރު'], fieldTypes: ['short', 'short', 'number'] }),
-    TQ('radio', 'މައިންބަފައިންގެ ކައިވެނީގެ ހާލަތު', { options: ['އިނދެގެން', 'ވަރިކޮށްފައި', 'ވަފާތުވެފައި'], choiceCols: 3, required: true }),
+    TQ('radio', 'މައިންބަފައިންގެ ކައިވެނީގެ ހާލަތު', { options: ['އިނދެގެން', 'ވަރިކޮށްފައި', 'ހުވަފަތްވެފައި'], choiceCols: 3, required: true }),
     TSEC('ބައްޕަގެ މަޢުލޫމާތު'), ...PARENT('f'),
     TSEC('މަންމަގެ މަޢުލޫމާތު', { newPage: false }), ...PARENT('m'),
-    TSEC('ބެލެނިވެރިޔާގެ މަޢުލޫމާތު', { newPage: false }), ...PARENT('g', [TQ('short', 'ކުއްޖާއާ ހުރި ގުޅުން', { required: true })]),
+    TSEC('ބެލެނިވެރިޔާގެ މަޢުލޫމާތު', { newPage: false }), ...GUARDIAN(),
     TSEC('ކުއްޖާއަށް ދޭންޖެހޭ ވެކްސިން ދިން ތާރީޚު', { desc: 'ވެކްސިން ކާޑުގައިވާ ގޮތަށް' }),
     TQ('date', 'ބީ.ސީ.ޖީ. ވެކްސިން', { half: true }),
     TQ('date', 'ހެޕަޓައިޓިސް ބީ. ވެކްސިން', { half: true }),
-    TQ('multi', 'ޑީ.ޕީ.ޓީ. ވެކްސިން', { cols: DOSES, fieldTypes: ['date', 'date', 'date'] }),
-    TQ('multi', 'ޕޯލިއޯ ވެކްސިން', { cols: DOSES, fieldTypes: ['date', 'date', 'date'] }),
-    TQ('date', 'ޕޯލިއޯ ވެކްސިން: ހަތަރުވަނަ ޑޯސް', { half: true }),
+    TQ('multi', 'ޑީ.ޕީ.ޓީ. ވެކްސިން', { cols: DOSES.slice(0, 3), fieldTypes: ['date', 'date', 'date'] }),
+    TQ('multi', 'ޕޯލިއޯ ވެކްސިން', { cols: DOSES, fieldTypes: ['date', 'date', 'date', 'date'] }),
     TQ('date', 'މީޒަލްސް ވެކްސިން', { half: true }),
     TQ('date', 'އެމް.އެމް.އާރް. ވެކްސިން', { half: true }),
     TSEC('ސިއްޙީ ހާލަތު', { newPage: false }),
     TQ('checkbox', 'ތިރީގައިވާ އެއްވެސް ހާލަތެއް (ސިއްޙީ އަދި/ނުވަތަ ނަފްސާނީ) ދަރިވަރަކަށް ދިމާވެފައިވާނަމަ ފާހަގަ ޖައްސަވާ', {
       id: 'tpl-health', choiceCols: 3, other: true,
       options: ['ސަރުޖަރީ', 'އެލަރޖީ', 'އަޑު އިވުމުގެ މައްސަލަ', 'ހަކުރު ބަލި', 'އެންޖައިޓީ', 'ހައިޕަރއެކްޓިވިޓީ', 'ފެނުމުގެ ދަތިކަން', 'އުނގެނުމުގެ ދަތިކަން', 'ފިޓުލެބުން', 'ބޯކައި ރިއްސުން', 'ޑިޕްރެޝަން', 'އެޕިލެޕްސީ', 'ވާހަކަދެއްކުމުގެ ދަތިކަން', 'ނިދުމުގެ ދަތިކަން'] }),
-    TQ('paragraph', 'މިއިން އެއްވެސް ހާލަތެއް ދިމާވެފައިވާނަމަ އެކަމުގެ ތަފްސީލު', { logic: { when: 'show', join: 'and', items: [{ q: 'tpl-health', op: 'answered', v: '' }] } }),
+    TQ('paragraph', 'މިއިން އެއްވެސް ހާލަތެއް ދިމާވެފައިވާނަމަ އެކަމުގެ ތަފްސީލު', shownWhen('tpl-health')), // "Other" ticked counts too
     TQ('paragraph', 'ދަރިވަރު އުނގެނުމާއި އެހެނިހެން ހަރަކާތްތަކުގައި ބައިވެރިވުމުގައި އެއްވެސް ކަހަލަ ދަތިތަކެއްވާނަމަ، އެކަން ބަޔާންކުރައްވާ'),
-    TSEC('ބެލެނިވެރިޔާގެ އިޤްރާރު', { desc: 'މި ފޯމުގައި އަޅުގަނޑު ދީފައިވާ ހުރިހާ މަޢުލޫމާތަކީ ތެދު މަޢުލޫމާތެވެ. އަދި ދަރިވަރު ސްކޫލަށް ވައްދައިފިނަމަ، ސްކޫލުގެ ޤަވާއިދުތަކާއި އުސޫލުތަކަށް ތަބާވާނެކަމަށް އަޅުގަނޑު ވަޢުދުވަމެވެ.' }),
-    TQ('short', 'ދަރިވަރު ވައްދަން އެދޭ ގްރޭޑް', { required: true }),
+    TSEC('ބެލެނިވެރިޔާގެ އިޤްރާރު', { desc: 'މި ފޯމުގައި އަޅުގަނޑު ދީފައިވާ ހުރިހާ މަޢުލޫމާތަކީ ތެދު މަޢުލޫމާތެވެ. އަދި ދަރިވަރު ސްކޫލަށް ވެއްދުމާ ގުޅޭގޮތުން ދީފައިވާ މަޢުލޫމާތަކީ ތެދު މަޢުލޫމާތުކަން ސާބިތުކުރުމަށްޓަކައި އިތުރަށް ހުށަހަޅަން އެދިއްޖެ ހިނދެއްގައި ހުށަހަޅަން ޖެހޭނެކަމަށް އަޅުގަނޑު ޤަބޫލުކުރަމެވެ.' }),
+    TQ('radio', 'ދަރިވަރު ވައްދަން އެދޭ ގްރޭޑް', { options: ['ބޭބީ ނާސަރީ', 'ނާސަރީ'], choiceCols: 2, required: true }),
     TQ('short', 'ބެލެނިވެރިޔާގެ ނަން', { required: true }),
     TQ('checkbox', 'އިޤްރާރު', { options: ['މަތީގައިވާ އިޤްރާރަށް އަޅުގަނޑު އެއްބަސްވަމެވެ'], required: true }),
-    TSEC('ފޯމާއެކު ހުށަހަޅަންޖެހޭ ތަކެތި', { newPage: false, desc: 'ފައިލެއްގެ ބޮޑުމިނަކީ 1.5mb އަށްވުރެ ކުޑަ މިނެކެވެ' }),
-    TQ('file', 'ކުއްޖާގެ އައިޑެންޓިޓީ ކާޑުގެ ކޮޕީ / އުފަންދުވަހުގެ ސެޓްފިކެޓުގެ ކޮޕީ', { required: true }),
-    TQ('file', 'ބެލެނިވެރިޔާގެ އައި.ޑީ. ކާޑުގެ ކޮޕީ'),
-    TQ('file', 'ވެކްސިން ދީފައިވާ ގޮތް އެނގޭނެ ވެކްސިން ކާޑުގެ ކޮޕީ'),
+    TQ('sign', 'ބެލެނިވެރިޔާގެ ސޮއި', { required: true }),
+    TSEC('ފޯމާއެކު ހުށަހަޅަންޖެހޭ ތަކެތި', { newPage: false, desc: '2MB އަށް ވުރެ ކުޑަ ފައިލްއެއް (ފޮޓޯ ނުވަތަ ޕީ.ޑީ.އެފް) އަޕްލޯޑްކުރައްވާ!' }),
+    TQ('file', 'ކުއްޖާގެ އައި.ޑީ ކާޑުގެ ކޮޕީ / އުފަންދުވަހުގެ ސެޓްފިކެޓުގެ ކޮޕީ', { required: true, accept: PAPERS }),
+    TQ('file', 'ބެލެނިވެރިޔާގެ އައި.ޑީ ކާޑުގެ ކޮޕީ', { required: true, accept: PAPERS }),
+    TQ('file', 'ވެކްސިން ދެވިފައިވާ ގޮތް އަންގައިދޭ ވެކްސިން ކާޑުގެ ކޮޕީ', { required: true, accept: PAPERS }),
   ],
 }];
 async function newForm(lang, tpl) {
@@ -1142,7 +1160,7 @@ async function newForm(lang, tpl) {
     descriptionDv: '',
     questions: [newQ()],
     responses: [],
-    ...(tpl && { lang: tpl.lang, title: tpl.title, description: tpl.description, questions: tpl.questions() }),
+    ...(tpl && { lang: tpl.lang, title: tpl.title, description: tpl.description, settings: { ...tpl.settings }, questions: tpl.questions() }),
   };
   await api(`forms/${f.id}`, { method: 'PUT', body: f }).catch(failed);
   location.hash = `#/edit/${f.id}`;
@@ -1214,7 +1232,8 @@ const FIELD_GROUPS = () => [ // a function: ICONS is defined further down
     ['rating', P('M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z')]]],
   ['Grids', '#2563eb', [['mcgrid', P('M20 2H4c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM8 20H4v-4h4v4zm0-6H4v-4h4v4zm0-6H4V4h4v4zm6 12h-4v-4h4v4zm0-6h-4v-4h4v4zm0-6h-4V4h4v4zm6 12h-4v-4h4v4zm0-6h-4v-4h4v4zm0-6h-4V4h4v4z')],
     ['cbgrid', ICONS.check], ['table', P('M10 10.02h5V21h-5zM17 21h3c1.1 0 2-.9 2-2v-9h-5v11zm3-18H5c-1.1 0-2 .9-2 2v3h19V5c0-1.1-.9-2-2-2zM3 19c0 1.1.9 2 2 2h3V10H3v9z')]]],
-  ['Other', '#0d6666', [['file', ICONS.upload], ['multi', P('M10 18h5V5h-5v13zm-6 0h5V5H4v13zM16 5v13h5V5h-5z')]]],
+  ['Other', '#0d6666', [['file', ICONS.upload], ['multi', P('M10 18h5V5h-5v13zm-6 0h5V5H4v13zM16 5v13h5V5h-5z')],
+    ['sign', P('M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z')]]],
   ['Layout', '#6b7280', [['text', ICONS.text], ['image', ICONS.image], ['video', ICONS.video], ['section', ICONS.section], ['import', ICONS.import]]],
 ];
 const paletteHTML = () => `
@@ -1573,7 +1592,7 @@ async function upload(file) {
 async function pickImage(input) {
   const file = input.files[0];
   if (!file) return;
-  if (file.size > MAX_FILE) return toast('Images must be 1.5 MB or smaller.');
+  if (file.size > MAX_FILE) return toast('Images must be 2 MB or smaller.');
   const q = current.questions.find(x => x.id === input.closest('[data-qid]').dataset.qid);
   try { q.src = (await upload(file)).url; } catch { return failed(); }
   saveForms();
@@ -1723,6 +1742,8 @@ app.addEventListener('input', e => {
 app.addEventListener('change', e => {
   const ff = e.target.closest('.file-field');
   if (ff) { // show the chosen file's name next to the button
+    const pad = ff.closest('.sign')?.querySelector('.sign-pad');
+    if (pad && e.target.files[0]) clearPad(pad);
     const name = ff.querySelector('.file-name');
     name.textContent = e.target.files[0]?.name ?? name.dataset.ph;
     return ff.classList.toggle('picked', !!e.target.files[0]);
@@ -1831,6 +1852,13 @@ app.addEventListener('click', e => {
       nodeAt(logicFor(q, btn), path.join('.')).items.splice(j, 1);
       return refresh();
     }
+    case 'sign-clear': {
+      const sign = btn.closest('.sign'), file = sign.querySelector('input'), name = sign.querySelector('.file-name');
+      clearPad(sign.querySelector('.sign-pad'));
+      file.value = '';
+      name.textContent = name.dataset.ph;
+      return file.dispatchEvent(new Event('change', { bubbles: true }));
+    }
     case 'pick-date': {
       const field = btn.closest('.date-field');
       if (field.querySelector('.cal')) return field.querySelector('.cal').remove();
@@ -1929,6 +1957,7 @@ app.addEventListener('reset', e => {
       if (other?.matches('.other-text')) other.hidden = on?.value !== OTHER;
     });
     e.target.querySelectorAll('.cal').forEach(c => c.remove());
+    e.target.querySelectorAll('.sign-pad').forEach(clearPad);
   });
   e.target.querySelectorAll('.file-field').forEach(ff => {
     ff.classList.remove('picked');
@@ -2089,8 +2118,13 @@ function answerHTML(q, pre = '') {
     checkbox: cols(q.options.map((o, j) => choice(f, q, 'checkbox', o, j)).join('') + otherChoice(f, q, 'checkbox')),
     scale: `<div class="scale">${[1, 2, 3, 4, 5].map(n => `<label><input type="radio" name="${q.id}" value="${n}">${n}</label>`).join('')}</div>`,
     time: stampField('time', q.type === 'time' ? q : {}),
-    file: `<label class="file-field"><input type="file"><span class="btn ghost small file-btn ${dvAttr ? 'dv' : ''}">${ICONS.upload}${dvAttr ? 'ފައިލް ނަންގަވާ' : 'Choose file'}</span>
+    file: `<label class="file-field"><input type="file"${q.accept ? ` accept="${esc(q.accept)}"` : ''}><span class="btn ghost small file-btn ${dvAttr ? 'dv' : ''}">${ICONS.upload}${dvAttr ? 'ފައިލް ނަންގަވާ' : 'Choose file'}</span>
       <span class="file-name ${dvAttr ? 'dv' : ''}" data-ph="${dvAttr ? 'އެއްވެސް ފައިލެއް ނަންގަވާފައި ނެތް' : 'No file chosen'}">${dvAttr ? 'އެއްވެސް ފައިލެއް ނަންގަވާފައި ނެތް' : 'No file chosen'}</span></label>`,
+    // Signature: drawn on the pad, or a photo of one chosen instead; whichever came last is the answer.
+    sign: `<div class="sign"><canvas class="sign-pad" width="600" height="200" aria-label="${dvAttr ? 'ސޮއި' : 'Signature pad'}"></canvas>
+      <div class="sign-bar"><button type="button" class="link${dvAttr ? ' dv' : ''}" data-act="sign-clear">${dvAttr ? 'ފޮހެލާ' : 'Clear'}</button>
+      <label class="file-field"><input type="file" accept="image/*"><span class="btn ghost small file-btn ${dvAttr ? 'dv' : ''}">${ICONS.upload}${dvAttr ? 'ފައިލް ނަންގަވާ' : 'Choose file'}</span>
+      <span class="file-name ${dvAttr ? 'dv' : ''}" data-ph="${dvAttr ? 'ސޮއި ކުރަހާ ނުވަތަ ސޮއީގެ ފޮޓޯއެއް ނަންގަވާ' : 'Draw above, or choose a photo of the signature'}">${dvAttr ? 'ސޮއި ކުރަހާ ނުވަތަ ސޮއީގެ ފޮޓޯއެއް ނަންގަވާ' : 'Draw above, or choose a photo of the signature'}</span></label></div></div>`,
     // Stars in reverse so CSS can light up a star and every star before it.
     rating: `<div class="rating">${[5, 4, 3, 2, 1].map(n => `<input type="radio" id="${q.id}-${n}" name="${q.id}" value="${n}"><label for="${q.id}-${n}" title="${n}">★</label>`).join('')}</div>`,
     mcgrid: gridHTML(q),
@@ -2102,7 +2136,7 @@ function answerHTML(q, pre = '') {
   inputs.multi = '<div class="multi">' + (q.cols ?? []).map((c, k) => `<div class="mf"><span class="mf-label${dvAttr ? ' dv' : ''}">${esc(optLabel(q, k, 'cols'))}</span>${fieldType(q, k) === 'dropdown' ? dd(`${q.id}:${k}`, fieldChoices(q, k)) : ['date', 'time'].includes(fieldType(q, k)) ? stampField(fieldType(q, k), { fmt: fieldFmt(q, k) }) : inputs[fieldType(q, k)]}</div>`).join('') + '</div>';
   const field = inputs[q.type];
   // Optional questions are marked instead of required ones.
-  const tag = q.required ? '' : `<span class="opt-tag">${f.lang === 'dv' ? '(އިޚްތިޔާރީ)' : '(Optional)'}</span>`;
+  const tag = q.required || f.settings?.hideTags ? '' : `<span class="opt-tag">${f.lang === 'dv' ? '(އިޚްތިޔާރީ)' : '(Optional)'}</span>`;
   const bare = ['radio', 'checkbox', 'dropdown'].includes(q.type) && !plain(q.text) && !plain(q.textDv);
   if (bare) return `
     <section class="card question answer bare" data-qid="${q.id}">
@@ -2191,9 +2225,9 @@ function renderFill(done = false, answers = null) {
         : itemsHTML(sec)).join('')}</div>`).join('')}</div>
       <div class="field-error ${dv}" hidden></div>
       ${paged && s.progress ? `<div class="pager"><span>Page <b class="pg-n">1</b> of ${pages.length}</span><progress max="${pages.length}" value="1"></progress></div>` : ''}
-      <div class="fill-foot">
+      <div class="fill-foot${f.settings?.navLeft ? ' nav-left' : ''}">
         <button class="btn ghost ${dv}" type="button" data-act="back" hidden>${dv ? 'ފަހަތަށް' : 'Back'}</button>
-        <button class="btn ghost ${dv}" type="reset">${dv ? 'ފޯމު ފޮހެލާ' : 'Clear form'}</button>
+        ${f.settings?.noClear ? '' : `<button class="btn ghost ${dv}" type="reset">${dv ? 'ފޯމު ފޮހެލާ' : 'Clear form'}</button>`}
         <button class="btn primary ${dv}" type="button" data-act="next">${dv ? 'ކުރިއަށް' : 'Next'}</button>
         <button class="btn primary ${dv}" type="submit">${dv ? 'ހުށަހަޅާ' : 'Submit'}</button>
       </div>
@@ -2212,11 +2246,19 @@ const scoreHTML = g => `
 // Returns null (and shows the error) when something needs fixing.
 const blank = v => v === '' || (Array.isArray(v) ? !v.length
   : !!v && typeof v === 'object' && !(v instanceof File) && Object.values(v).some(blank));
+// A data: URL as a File, so a drawn signature uploads like a chosen one.
+const dataFile = (url, name) => {
+  const [head, b64] = url.split(','), bin = atob(b64);
+  return new File([Uint8Array.from(bin, c => c.charCodeAt(0))], name, { type: head.match(/:(.*?);/)[1] });
+};
+// File questions can take only some kinds of file (q.accept, as in <input accept>: "image/*,application/pdf,.pdf").
+const accepts = (accept, file) => accept.split(',').map(a => a.trim().toLowerCase()).some(a =>
+  a.endsWith('/*') ? file.type.startsWith(a.slice(0, -1)) : a.startsWith('.') ? file.name.toLowerCase().endsWith(a) : file.type === a);
 // The answer in a question's card on the form.
-function readAnswer(q, wrap) {
-  // "Other" answers are the text typed next to it; picked with nothing typed counts as unanswered.
+function readAnswer(q, wrap, logic = false) {
+  // "Other" answers are the text typed next to it; picked with nothing typed counts as unanswered, except to logic, where it shows as picked.
   const picked = sel => [...wrap.querySelectorAll(`${sel}:checked`)]
-    .map(i => i.value === OTHER ? wrap.querySelector('.other-text').value.trim() : i.value).filter(v => v !== '');
+    .map(i => i.value === OTHER ? wrap.querySelector('.other-text').value.trim() || (logic ? OTHER : '') : i.value).filter(v => v !== '');
   const row = j => picked(`[name="${q.id}:${j}"]`);
   const one = () => picked('input')[0] ?? '';
   return {
@@ -2227,6 +2269,7 @@ function readAnswer(q, wrap) {
     table: () => [...wrap.querySelectorAll('tbody tr')]
       .map(tr => [...tr.querySelectorAll('input')].map(i => i.value.trim())).filter(r => r.some(Boolean)),
     file: () => wrap.querySelector('input').files[0] ?? '',
+    sign: () => wrap.querySelector('input').files[0] ?? (wrap.querySelector('.sign-pad').dataset.drawn ? dataFile(wrap.querySelector('.sign-pad').toDataURL(), 'signature.png') : ''),
     multi: () => Object.fromEntries([...wrap.querySelectorAll('.mf')].map((el, k) => [q.cols[k], el.querySelector('.dd') ? el.querySelector('input:checked')?.value ?? '' : el.querySelector('input, textarea').value.trim()])),
   }[q.type]?.() ?? wrap.querySelector('input, textarea, select').value.trim();
 }
@@ -2249,13 +2292,66 @@ function condHolds(c, src, v) {
 }
 // Shows or hides each card with a condition. In form order, so a hidden source counts as unanswered.
 // Groups match all (and) or any (or) of their conditions; conditions on deleted fields are left out.
+// Signature pad: drawing with a finger, pen or mouse; a drawn signature replaces a chosen photo.
+const clearPad = pad => { pad.getContext('2d').clearRect(0, 0, pad.width, pad.height); delete pad.dataset.drawn; };
+let pen = null;
+app.addEventListener('pointerdown', e => {
+  const pad = e.target.closest?.('.sign-pad');
+  if (!pad) return;
+  pad.setPointerCapture(e.pointerId);
+  const r = pad.getBoundingClientRect(), at = ev => [(ev.clientX - r.left) * pad.width / r.width, (ev.clientY - r.top) * pad.height / r.height];
+  const ctx = Object.assign(pad.getContext('2d'), { lineWidth: 3, lineCap: 'round', lineJoin: 'round', strokeStyle: '#111' });
+  ctx.beginPath(); ctx.moveTo(...at(e)); ctx.lineTo(...at(e)); ctx.stroke();
+  pen = { pad, ctx, at };
+  const file = pad.closest('.sign').querySelector('input'), name = pad.closest('.sign').querySelector('.file-name');
+  if (file.value) { file.value = ''; name.textContent = name.dataset.ph; }
+});
+app.addEventListener('pointermove', e => { if (pen) { pen.ctx.lineTo(...pen.at(e)); pen.ctx.stroke(); } });
+const penUp = () => {
+  if (!pen) return;
+  pen.pad.dataset.drawn = '1';
+  pen.pad.dispatchEvent(new Event('change', { bubbles: true })); // checks and logic see the new answer
+  pen = null;
+};
+app.addEventListener('pointerup', penUp);
+app.addEventListener('pointercancel', penUp);
+
+// Copied answers: q.copyFrom = { q: a choice question, from: { choice index: source question } } fills q with the source's answer
+// when that choice is picked (a guardian who is the mother gets the mother's details). The copy stays editable, and follows
+// the source until edited; picking another choice copies again, or empties q for a choice with no source.
+function writeAnswer(q, wrap, v) {
+  if (q.type === 'radio') return wrap.querySelectorAll('input[type=radio]').forEach(i => { i.checked = i.value === v; });
+  if (q.type === 'multi') return wrap.querySelectorAll('.mf').forEach((el, k) => {
+    const i = el.querySelector('.dd') ? null : el.querySelector('input, textarea');
+    if (i) i.value = Object.values(v || {})[k] ?? '';
+  });
+  const i = wrap.querySelector('input, textarea');
+  if (i) i.value = v ?? '';
+}
+function syncCopies(form) {
+  const byId = id => current.questions.find(x => x.id === id), card = id => form.querySelector(`[data-qid="${id}"]`);
+  current.questions.filter(q => q.copyFrom && card(q.id) && card(q.copyFrom.q)).forEach(q => {
+    const wrap = card(q.id), pick = byId(q.copyFrom.q), j = String(optIndex(pick, readAnswer(pick, card(pick.id))));
+    const src = byId(q.copyFrom.from?.[j]), cur = readAnswer(q, wrap), was = wrap.dataset.copied;
+    const changed = wrap.dataset.pick !== j;
+    wrap.dataset.pick = j;
+    if (!changed) { // the same choice: a copy follows its source until the respondent edits it
+      if (was == null) return;
+      if (JSON.stringify(cur) !== was) return delete wrap.dataset.copied;
+    }
+    writeAnswer(q, wrap, src && card(src.id) ? readAnswer(src, card(src.id)) : '');
+    if (src) wrap.dataset.copied = JSON.stringify(readAnswer(q, wrap));
+    else delete wrap.dataset.copied;
+  });
+}
 function applyLogic(form) {
+  syncCopies(form);
   const srcOf = c => current.questions.find(x => x.id === c.q);
   const live = c => c.items ? c.items.some(live) : !!srcOf(c);
   const holds = c => {
     if (c.items) return c.items.filter(live)[c.join === 'or' ? 'some' : 'every'](holds);
     const src = srcOf(c), sc = form.querySelector(`[data-qid="${src.id}"]`);
-    return condHolds(c, src, sc && !sc.hidden ? readAnswer(src, sc) : '');
+    return condHolds(c, src, sc && !sc.hidden ? readAnswer(src, sc, true) : '');
   };
   current.questions.forEach(q => {
     const card = form.querySelector(`[data-qid="${q.id}"]`);
@@ -2283,7 +2379,8 @@ function applyLogic(form) {
 function checkQ(q, wrap, live = false) {
   const v = readAnswer(q, wrap);
   const tooBig = v instanceof File && v.size > MAX_FILE;
-  const rule = ruleError(q, v);
+  const badType = v instanceof File && !!q.accept && !accepts(q.accept, v);
+  const rule = ruleError(q, v) || (badType ? (current.lang === 'dv' ? 'މި ބާވަތުގެ ފައިލެއް ބަލައެއް ނުގަނެވޭނެ' : 'This type of file is not accepted.') : '');
   const qe = wrap.querySelector('.q-error');
   if (qe) Object.assign(qe, { textContent: rule, hidden: !rule });
   const bad = (q.required && blank(v) && !(live && !wrap.classList.contains('invalid'))) || tooBig || (q.type === 'email' && v && !/^\S+@\S+\.\S+$/.test(v))
@@ -2320,7 +2417,7 @@ function collect(scope) {
   });
   const err = app.querySelector('.field-error');
   const dv = current.lang === 'dv';
-  err.textContent = big ? (dv ? 'އަޕްލޯޑް ކުރައްވާ ފައިލް 1.5mb އަށްވުރެ ކުޑަ ވާންޖެހޭނެ' : 'Files must be 1.5 MB or smaller.')
+  err.textContent = big ? (dv ? 'އަޕްލޯޑް ކުރައްވާ ފައިލް 2mb އަށްވުރެ ކުޑަ ވާންޖެހޭނެ' : 'Files must be 2 MB or smaller.')
     : (dv ? 'ފާހަގަކުރެވިފައިވާ ސުވާލުތަކަށް ޖަވާބު ދެއްވާ' : 'Please answer the highlighted questions.');
   err.hidden = !firstBad;
   firstBad?.closest('details:not([open])')?.setAttribute('open', ''); // a folded section opens to show it

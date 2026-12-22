@@ -42,6 +42,7 @@ h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.01em}
 .nav svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none;opacity:.8}
 .nav-label{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--faint);padding:14px 10px 4px}
 .side-foot{margin-top:auto;padding:8px 10px;font-size:11px;color:var(--faint)}
+.who{color:var(--muted);margin-bottom:4px;overflow-wrap:anywhere}
 main{padding:28px 36px 64px;min-width:0;max-width:1240px}
 
 .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:22px;flex-wrap:wrap}
@@ -313,7 +314,7 @@ dialog::backdrop{background:rgba(28,28,24,.35)}
       <a href="#/settings" data-nav="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>Business settings</a>
       <button type="button" id="sign-out"><svg viewBox="0 0 24 24"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>Sign out</button>
     </nav>
-    <div class="side-foot" id="side-foot"></div>
+    <div class="side-foot"><div class="who" id="who"></div><div id="side-foot"></div></div>
   </aside>
   <main id="main"><div class="empty">Loading…</div></main>
 </div>
@@ -1285,6 +1286,13 @@ document.addEventListener('click', async e => {
 // Signs out of the council's Google account here and in Council Forms (one session for both).
 $('#sign-out').onclick = () => fetch('/api/auth/logout', { method: 'POST' })
   .finally(() => location.replace(`/signin?next=${encodeURIComponent(location.pathname + location.hash)}`));
+
+// Who's signed in: under the menu, and on Sign out's tooltip (the footer is hidden on phones).
+fetch('/api/auth/me').then(r => r.ok ? r.json() : {}).then(({ email }) => {
+  if (!email) return;
+  $('#who').textContent = `Signed in as ${email}`;
+  $('#sign-out').title = `Signed in as ${email}`;
+}).catch(() => {});
 
 (async function boot() {
   try {

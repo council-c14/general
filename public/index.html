@@ -40,6 +40,7 @@ body{
 #print .pp{position:relative;width:210mm;height:297mm;overflow:hidden;break-after:page}
 #print .pp:last-child{break-after:auto}
 #print .pp > img{position:absolute;inset:0;width:100%;height:100%}
+#print .pp > img.emb{right:auto;bottom:auto;height:auto} /* the emblem in colour, over the page's blanked-out grey one */
 #print .ov{position:absolute;height:6mm;line-height:6mm;padding:0 2mm;text-align:right;white-space:nowrap;overflow:hidden;unicode-bidi:plaintext;direction:rtl}
 #print .ov.c{text-align:center;padding:0}
 #print .ov.en{direction:ltr;text-align:left;font-family:"Times New Roman",serif;font-size:11pt}
@@ -2878,7 +2879,7 @@ function preschoolHTML(f, r) {
   const find = (test, child = false) => qs.find(q => (!child || !q.id.startsWith('tpl-')) && test(plain(q.text).trim()));
   // An answer on the dotted line from x1 to x2 at y (the text sits just above the dots).
   const at = (x1, x2, y, v, cls = '') => blank(v ?? '') ? '' : `<span class="ov ${cls}" style="left:${mm(x1)};width:${mm(x2 - x1)};top:calc(${mm(y)} - 4.5mm)">${typeof v === 'string' && v.startsWith('<') ? v : esc(show(v))}</span>`;
-  const tick = (x, y, on = true) => on ? `<span class="ok" style="left:${mm(x)};top:${mm(y)}">✓</span>` : ''; // x, y: the box's top left
+  const tick = (x, y, on = true) => on ? `<span class="ok" style="left:${mm(x)};top:calc(${mm(y)} - .7mm)">✓</span>` : ''; // x, y: the box's top left
   const ring = (x1, x2, y1, y2) => `<span class="ring" style="left:${mm(x1)};width:${mm(x2 - x1)};top:${mm(y1)};height:${mm(y2 - y1)}"></span>`;
   const dmy = (v, fmt) => { const d = v && parseDate(v, fmt || DEF_FMT.date); return d ? fmtDate(d, 'dd/mm/yyyy') : v; };
   const dateOf = q => dmy(A(q), q?.fmt);
@@ -2931,7 +2932,7 @@ function preschoolHTML(f, r) {
     + (safeSrc(sign?.url) ? at(549, 803, 1530, `<img src="${esc(sign.url)}" alt="">`, 'c sig') : '')
     + at(165, 390, 1532, fmtDate(when, 'dd/mm/yyyy'), 'date')
     + [1769, 1832, 1895].map((y, i) => tick(208, y + 14, has(A(files[i])))).join('');
-  return `<section class="pp"><img src="preschool-form-1.png" alt="">${page1}</section><section class="pp"><img src="preschool-form-2.png" alt="">${page2}</section>`;
+  return `<section class="pp"><img src="preschool-form-1.png" alt=""><img class="emb" src="emblem.png" alt="" style="left:${mm(855)};top:${mm(180)};width:${mm(106)}">${page1}</section><section class="pp"><img src="preschool-form-2.png" alt="">${page2}</section>`;
 }
 // Fills the print area, waits for its images and fonts, and opens the print dialog (Save as PDF).
 async function printPreschool(f, list) {

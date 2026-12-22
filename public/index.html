@@ -256,6 +256,8 @@ h1{font-size:24px;margin:0}
 .set-row .lim-num{width:110px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;font:inherit;text-align:center}
 .set-msg{display:block;padding-top:12px;border-top:1px solid var(--line)}
 .set-msg textarea{display:block;width:100%;margin-top:8px;border:1px solid var(--line);border-radius:12px;padding:10px 14px;resize:vertical}
+.set-msg .meta{display:block;margin-top:2px}
+.set-msg + .set-row{margin-top:12px}
 .pager{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px;margin-top:16px}
 .pager progress{flex:1;accent-color:var(--teal-700)}
 
@@ -1519,6 +1521,10 @@ function settingsHTML() {
         <span><strong>Close date</strong><span class="meta">Stops accepting responses at this date and time. Leave blank to keep the form open.</span></span>
         <input type="datetime-local" class="lim-date" data-setting="closeAt" value="${current.closeAt ? localInput(current.closeAt) : ''}">
       </label>
+      <label class="set-msg"><strong>Closed message</strong>
+        <span class="meta">Responders see this when the form is closed for responses.</span>
+        <textarea data-setting="closedMessage" rows="2" placeholder="This form is no longer accepting responses.">${esc(current.closedMessage)}</textarea>
+      </label>
       ${row('email', 'Collect email addresses', 'Respondents must enter their email before answering.', s.email)}
       ${row('once', 'Limit to 1 response', 'One response per phone or computer. Clearing browser data allows another.', s.once)}
     </section>
@@ -1881,6 +1887,7 @@ app.addEventListener('input', e => {
     const val = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
     if (key === 'accepting') current.accepting = val;
     // Same limit as Published options → Set close date or response limit; blank or 0 removes it.
+    else if (key === 'closedMessage') current.closedMessage = val.trim() ? val : undefined;
     else if (key === 'closeAt') current.closeAt = val ? new Date(val).toISOString() : undefined;
     else if (key === 'maxResponses') current.maxResponses = Math.floor(val) > 0 ? Math.floor(val) : undefined;
     else (current.settings ||= {})[key] = val;

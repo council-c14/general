@@ -974,8 +974,8 @@ const api = async (path, opts = {}) => {
 };
 const failed = () => toast('Could not reach the server. Check your connection and try again.');
 
-// A form made from a template stays in this browser, not on the server, until Publish is pressed.
-// ponytail: one at a time; using another template replaces an unpublished one.
+// A new form (blank or from a template) stays in this browser, not on the server, until Publish is pressed.
+// ponytail: one at a time; starting another new form replaces an unpublished one.
 const UNPUB = 'unpublished-form';
 const unpublished = () => { try { return JSON.parse(localStorage.getItem(UNPUB)); } catch { return null; } };
 const isUnpub = id => unpublished()?.id === id;
@@ -1180,7 +1180,7 @@ const TEMPLATES = [{
     TQ('file', 'ވެކްސިން ދެވިފައިވާ ގޮތް އަންގައިދޭ ވެކްސިން ކާޑުގެ ކޮޕީ', { required: true, accept: PAPERS }),
   ],
 }];
-async function newForm(lang, tpl) {
+function newForm(lang, tpl) {
   const f = {
     id: uid(),
     lang,
@@ -1190,10 +1190,10 @@ async function newForm(lang, tpl) {
     descriptionDv: '',
     questions: [newQ()],
     responses: [],
-    ...(tpl && { lang: tpl.lang, title: tpl.title, description: tpl.description, settings: { ...tpl.settings }, questions: tpl.questions(), responseCount: 0 }),
+    responseCount: 0,
+    ...(tpl && { lang: tpl.lang, title: tpl.title, description: tpl.description, settings: { ...tpl.settings }, questions: tpl.questions() }),
   };
-  if (tpl) try { localStorage.setItem(UNPUB, JSON.stringify(f)); } catch { return failed(); }
-  else await api(`forms/${f.id}`, { method: 'PUT', body: f }).catch(failed);
+  try { localStorage.setItem(UNPUB, JSON.stringify(f)); } catch { return failed(); }
   location.hash = `#/edit/${f.id}`;
 }
 
@@ -1945,7 +1945,7 @@ app.addEventListener('click', e => {
     case 'collab': return copyLink('edit', 'Editor link copied. Anyone with it can edit this form.');
     case 'undo': return undo();
     case 'publish':
-      if (isUnpub(current.id)) { // first Publish puts a template's form on the server
+      if (isUnpub(current.id)) { // first Publish puts a new form on the server
         clearTimeout(saveTimer);
         saved = snap();
         return api(`forms/${current.id}`, { method: 'PUT', body: current }).then(() => {

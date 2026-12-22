@@ -974,6 +974,14 @@ const api = async (path, opts = {}) => {
 };
 const failed = () => toast('Could not reach the server. Check your connection and try again.');
 
+// A form made from a template stays in this browser, not on the server, until Publish is pressed.
+// ponytail: one at a time; using another template replaces an unpublished one.
+const UNPUB = 'unpublished-form';
+const unpublished = () => { try { return JSON.parse(localStorage.getItem(UNPUB)); } catch { return null; } };
+const isUnpub = id => unpublished()?.id === id;
+const putForm = f => isUnpub(f.id)
+  ? Promise.resolve(localStorage.setItem(UNPUB, JSON.stringify(f)))
+  : api(`forms/${f.id}`, { method: 'PUT', body: f }).catch(failed);
 // Saves the open form. Debounced so typing doesn't send a request per keystroke.
 function saveForms(now = false) {
   clearTimeout(saveTimer);
@@ -982,7 +990,7 @@ function saveForms(now = false) {
     if (now === saved) return;
     undoStack.push(saved);
     saved = now;
-    return api(`forms/${current.id}`, { method: 'PUT', body: current }).catch(failed);
+    return putForm(current);
   };
   if (now) return send();
   saveTimer = setTimeout(send, 400);
@@ -1000,7 +1008,7 @@ function toast(msg) {
 async function route() {
   const [view, id] = location.hash.replace(/^#\/?/, '').split('/');
   if (id !== current?.id) undoStack = [];
-  current = id ? await api(`forms/${id}`).catch(() => null) : null;
+  current = !id ? null : isUnpub(id) ? unpublished() : await api(`forms/${id}`).catch(() => null);
   if (current) saved = snap();
   if (view === 'edit' && current) return renderEditor('questions');
   if (view === 'responses' && current) return renderEditor('responses');
@@ -1061,11 +1069,11 @@ const BRAND = `
   </header>`;
 
 async function renderHome() {
-  const forms = await api('forms').catch(() => { failed(); return []; });
+  const forms = [unpublished(), ...await api('forms').catch(() => { failed(); return []; })].filter(Boolean);
   const tile = f => `
     <article class="tile">
       <a class="tile-name ${f.lang === 'dv' ? 'dv' : ''}" href="#/edit/${f.id}">${esc(plain(f.title) || untitled(f))}</a>
-      <div class="meta">${f.questions.filter(isQuestion).length} question${f.questions.filter(isQuestion).length === 1 ? '' : 's'} · ${f.responseCount} response${f.responseCount === 1 ? '' : 's'}</div>
+      <div class="meta">${isUnpub(f.id) ? 'Not published · ' : ''}${f.questions.filter(isQuestion).length} question${f.questions.filter(isQuestion).length === 1 ? '' : 's'} · ${f.responseCount} response${f.responseCount === 1 ? '' : 's'}</div>
       <div class="actions">
         <a class="btn ghost small" href="#/responses/${f.id}">Responses</a>
         <a class="btn ghost small" href="#/preview/${f.id}">Preview</a>
@@ -1182,9 +1190,10 @@ async function newForm(lang, tpl) {
     descriptionDv: '',
     questions: [newQ()],
     responses: [],
-    ...(tpl && { lang: tpl.lang, title: tpl.title, description: tpl.description, settings: { ...tpl.settings }, questions: tpl.questions() }),
+    ...(tpl && { lang: tpl.lang, title: tpl.title, description: tpl.description, settings: { ...tpl.settings }, questions: tpl.questions(), responseCount: 0 }),
   };
-  await api(`forms/${f.id}`, { method: 'PUT', body: f }).catch(failed);
+  if (tpl) try { localStorage.setItem(UNPUB, JSON.stringify(f)); } catch { return failed(); }
+  else await api(`forms/${f.id}`, { method: 'PUT', body: f }).catch(failed);
   location.hash = `#/edit/${f.id}`;
 }
 
@@ -1809,6 +1818,7 @@ app.addEventListener('click', e => {
     case 'use-tpl': return newForm(null, TEMPLATES[+btn.dataset.tpl]);
     case 'del-form':
       if (!confirm('Delete this form and all its responses?')) return;
+      if (isUnpub(btn.dataset.id)) { localStorage.removeItem(UNPUB); history.replaceState(null, '', '#/'); return renderHome(); }
       return api(`forms/${btn.dataset.id}`, { method: 'DELETE' })
         .then(() => { history.replaceState(null, '', '#/'); renderHome(); }).catch(failed);
     case 'add-q': return insertItems([newQ()]);
@@ -1935,6 +1945,15 @@ app.addEventListener('click', e => {
     case 'collab': return copyLink('edit', 'Editor link copied. Anyone with it can edit this form.');
     case 'undo': return undo();
     case 'publish':
+      if (isUnpub(current.id)) { // first Publish puts a template's form on the server
+        clearTimeout(saveTimer);
+        saved = snap();
+        return api(`forms/${current.id}`, { method: 'PUT', body: current }).then(() => {
+          localStorage.removeItem(UNPUB);
+          toast('Form published');
+          btn.click();
+        }, failed);
+      }
       document.getElementById('accepting').checked = current.accepting !== false;
       return publishDialog.showModal();
     case 'csv': return downloadCSV();
@@ -2071,7 +2090,7 @@ function undo() {
   if (!prev) return toast('Nothing to undo');
   current = { ...JSON.parse(prev), responseCount: current.responseCount };
   saved = prev;
-  if (!pending) api(`forms/${current.id}`, { method: 'PUT', body: current }).catch(failed);
+  if (!pending) putForm(current);
   const view = location.hash.split('/')[1];
   renderEditor(['responses', 'settings'].includes(view) ? view : 'questions');
 }
@@ -2623,7 +2642,7 @@ const fileLink = v => `<a href="${esc(v.url)}" target="_blank" rel="noopener">${
 async function responsesHTML() {
   const f = current;
   if (resp.id !== f.id) Object.assign(resp, { id: f.id, tab: 'summary', q: 0, i: 0, fq: '', fv: 0 });
-  resp.list = await api(`forms/${f.id}/responses`).catch(() => { failed(); return []; });
+  resp.list = isUnpub(f.id) ? [] : await api(`forms/${f.id}/responses`).catch(() => { failed(); return []; });
   return respHTML();
 }
 const rerenderResponses = () => { app.querySelector('main').innerHTML = respHTML(); };

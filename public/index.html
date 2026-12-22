@@ -416,6 +416,7 @@ input[type=radio]:focus-visible,input[type=checkbox]:focus-visible{outline:3px s
 /* Date: typed as dd/mm/yyyy; the button opens the browser's calendar on a hidden date input */
 .date-field{position:relative;direction:ltr}
 .answer input.date-text{padding-inline-end:52px;cursor:text}
+.answer input.date-text[dir=rtl]{padding-inline:52px 14px} /* right to left: the text starts by the button, on the right */
 .answer .time-pick{position:absolute;inset:auto 0 0;height:0;padding:0;border:0;opacity:0;pointer-events:none}
 .date-btn{position:absolute;right:9px;top:50%;transform:translateY(-50%);width:30px;height:30px;border:0;border-radius:50%;cursor:pointer;background:var(--teal-100) center/18px no-repeat}
 .date-btn:hover{background-color:#cfe9e5}
@@ -753,7 +754,8 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 const monthNo = x => 1 + MONTHS.findIndex((n, i) => isName(x, n) || x === MONTHS_DV[i]);
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 // Dhivehi forms show Dhivehi names (no short forms, so mmm and ddd are full names too); English names are read on any form.
-const MONTHS_DV = ['ޖަނަވަރީ', 'ފެބުރުވަރީ', 'މާރިޗު', 'އޭޕްރީލް', 'މެއި', 'ޖޫން', 'ޖުލައި', 'އޯގަސްޓު', 'ސެޕްޓެމްބަރު', 'އޮކްޓޫބަރު', 'ނޮވެމްބަރު', 'ޑިސެމްބަރު'];
+// Spellings from the Dhivehi Bahuge Academy's notice on month names (gazette.gov.mv/iulaan/4791, August 2013).
+const MONTHS_DV = ['ޖަނަވަރީ', 'ފެބުރުވަރީ', 'މާރިޗު', 'އެޕްރީލް', 'މޭ', 'ޖޫން', 'ޖުލައި', 'އޮގަސްޓު', 'ސެޕްޓެންބަރު', 'އޮކްޓޫބަރު', 'ނޮވެންބަރު', 'ޑިސެންބަރު'];
 const DAYS_DV = ['އާދިއްތަ', 'ހޯމަ', 'އަންގާރަ', 'ބުދަ', 'ބުރާސްފަތި', 'ހުކުރު', 'ހޮނިހިރު'];
 const DAYS_DV_CAL = ['އާދި', 'ހޯމަ', 'އަން', 'ބުދަ', 'ބުރާ', 'ހުކު', 'ހޮނި']; // calendar column heads
 const dvNames = () => current?.lang === 'dv';
@@ -833,7 +835,7 @@ function stampField(type, q = {}) {
   const fmt = q.fmt || DEF_FMT[type];
   const date = type === 'date';
   return `<div class="date-field ${date ? '' : 'time-field'}" data-fmt="${esc(fmt)}" data-type="${type}" data-week="${+q.weekStart || 0}">
-    <input type="text" class="date-text${dvNames() && /mmm|ddd/.test(fmt) ? ' dvf' : ''}" ${masked(fmt) ? `inputmode="numeric" maxlength="${maskTpl(fmt).length}"` : ''} placeholder="${esc(q.placeholder || fmt)}" value="${esc(q.def)}" autocomplete="off">
+    <input type="text" class="date-text${dvNames() && /mmm|ddd/.test(fmt) ? ' dvf" dir="rtl' : ''}" ${masked(fmt) ? `inputmode="numeric" maxlength="${maskTpl(fmt).length}"` : ''} placeholder="${esc(q.placeholder || fmt)}" value="${esc(q.def)}" autocomplete="off">
     ${q.noPicker ? '' : `${date ? '' : '<input type="time" class="time-pick" tabindex="-1" aria-hidden="true">'}<button type="button" class="date-btn" data-act="pick-${type}" title="Choose ${type}"></button>`}
   </div>`;
 }
@@ -1083,6 +1085,7 @@ langDialog.addEventListener('click', e => {
 // ponytail: templates live here in code; move them to storage if staff need to make their own.
 const TQ = (type, text, more = {}) => ({ ...newQ(), type, text, required: false, ...more });
 const TSEC = (text, more = {}) => ({ ...newBlock('section'), text, ...more });
+const BORN = 'd mmmm yyyy'; // birth dates read with the month's name: 1 ފެބުރުވަރީ 2021
 const ADDR = { cols: ['އެޑްރެސް', 'އަތޮޅު', 'ރަށް'], fieldTypes: ['short', 'short', 'short'] };
 // A parent's details; ids like tpl-m-name (mother), tpl-f-name (father), tpl-g-name (guardian) let the guardian copy them.
 const PARENT = who => [
@@ -1091,7 +1094,7 @@ const PARENT = who => [
   TQ('multi', 'ދާއިމީ އެޑްރެސް', { id: `tpl-${who}-home`, ...ADDR }),
   TQ('multi', 'މިހާރު ދިރިއުޅޭ އެޑްރެސް', { id: `tpl-${who}-now`, ...ADDR }),
   TQ('number', 'މޯބައިލް ފޯނު ނަންބަރު', { id: `tpl-${who}-phone`, half: true }),
-  TQ('date', 'އުފަން ތާރީޚު', { id: `tpl-${who}-dob`, half: true }),
+  TQ('date', 'އުފަން ތާރީޚު', { id: `tpl-${who}-dob`, half: true, fmt: BORN }),
   TQ('radio', 'އަދާކުރާ ވަޒީފާގެ މަޢުލޫމާތު', { id: `tpl-${who}-job`, options: ['ވަގުތީ', 'ދާއިމީ', 'އަމިއްލަ ވިޔަފާރި', 'ވަޒީފާ އަދާނުކުރޭ'], choiceCols: 4 }),
 ];
 // The guardian: the mother, the father (their details copied in, to check and complete) or someone else (typed in).
@@ -1118,7 +1121,7 @@ const TEMPLATES = [{
     TQ('short', 'ފުރިހަމަ ނަން (އިނގިރޭސިން)', { half: true, required: true }),
     TQ('radio', 'ޖިންސު', { options: ['އަންހެން', 'ފިރިހެން'], choiceCols: 2, required: true }),
     TQ('short', 'އައިޑީ ކާޑު ނަންބަރު', { half: true, required: true }),
-    TQ('date', 'އުފަން ތާރީޚް', { half: true, required: true }),
+    TQ('date', 'އުފަން ތާރީޚް', { half: true, required: true, fmt: BORN }),
     TQ('multi', 'ދާއިމީ އެޑްރެސް', { ...ADDR, required: true }),
     TQ('multi', 'މިހާރު ދިރިއުޅޭ އެޑްރެސް', { cols: ['އެޑްރެސް', 'މަގުގެ ނަން'], fieldTypes: ['short', 'short'], required: true }),
     TQ('multi', 'ދަރިވަރު ދިރިއުޅެނީ ދާއިމީ އެޑްރެހުގައި ނޫންނަމަ، މިހާރު ދިރިއުޅޭ ގޭގެ ވެރިފަރާތުގެ މަޢުލޫމާތު', { cols: ['ނަން', 'އެޑްރެސް', 'ފޯނު ނަންބަރު'], fieldTypes: ['short', 'short', 'number'] }),

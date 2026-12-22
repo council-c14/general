@@ -430,7 +430,7 @@ input[type=radio]:focus-visible,input[type=checkbox]:focus-visible{outline:3px s
 .cal-grid button{aspect-ratio:1}
 .cal :is(button:hover,button:focus-visible){background:var(--teal-100)}
 .cal.dv .cal-grid i{font-size:11px}
-.date-text.dvf{font-family:Faruma,system-ui,sans-serif}
+.dvf{font-family:Faruma,system-ui,sans-serif} /* Dhivehi font, but left to right (dates, phone numbers) */
 .cal :is(.cal-grid,.cal-months) button.on{background:var(--teal-700);color:#fff}
 .cal-head .cal-title{width:auto;height:32px;padding:0 12px;border-radius:16px;font-size:inherit;font-weight:700}
 .cal-months{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
@@ -456,9 +456,12 @@ input[type=radio]:focus-visible,input[type=checkbox]:focus-visible{outline:3px s
 .field-error{color:var(--danger);font-size:14px;margin-top:10px}
 .fill-foot{display:flex;justify-content:space-between;align-items:center;margin-top:24px;gap:12px}
 /* Dhivehi forms: Submit and Next on the right, Clear form on the left. */
-[dir=rtl] .fill-foot [type=reset]{order:1}
-.fill-foot.nav-left{justify-content:left} /* a form setting: Back, Next and Submit on the left, in either direction */
-.sign-pad{display:block;width:100%;max-width:600px;aspect-ratio:3/1;border:1.5px dashed var(--line);border-radius:10px;background:#fff;touch-action:none;cursor:crosshair}
+[dir=rtl] .fill-foot .clear-btn{order:1}
+.fill-foot.nav-left{justify-content:left} /* a form setting: Back, Next and Submit on the left, in either direction; Clear form on the right */
+.fill-foot.nav-left .clear-btn{order:9;margin-left:auto}
+[dir=rtl] .fill-foot.nav-left .clear-btn{order:-1}
+.fill-foot .clear-btn{color:var(--danger)}
+.sign-pad{display:block;width:100%;max-width:600px;aspect-ratio:2/1;border:1.5px dashed var(--line);border-radius:10px;background:#fff;touch-action:none;cursor:crosshair}
 .sign-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px}
 .thanks{text-align:center;padding:40px 24px}
 .thanks h2{color:var(--teal-800);margin-top:0}
@@ -558,6 +561,8 @@ th{color:var(--teal-800)}
   <div class="import-list"></div>
   <div class="lang-foot"><button class="btn ghost small" data-close>Cancel</button></div>
 </dialog>
+
+<dialog id="clear-dialog" class="lang-dialog"></dialog>
 
 <dialog id="publish-dialog" class="lang-dialog">
   <h2>Publish options</h2>
@@ -948,7 +953,7 @@ const answeredKey = id => `answered:${id}`;
 const answered = id => { try { return localStorage.getItem(answeredKey(id)); } catch { return null; } };
 const newBlock = type => ({ id: uid(), type, text: '', textDv: '', desc: '', descDv: '', options: [] });
 const app = document.getElementById('app');
-const langDialog = document.getElementById('lang-dialog');
+const langDialog = document.getElementById('lang-dialog'), clearDialog = document.getElementById('clear-dialog');
 const publishDialog = document.getElementById('publish-dialog');
 const importDialog = document.getElementById('import-dialog');
 
@@ -1127,8 +1132,8 @@ const TEMPLATES = [{
   lang: 'dv',
   title: 'މާއުނގޫދޫ ޕްރީސްކޫލަށް ދަރިވަރުން ވައްދަން އެދޭ ފޯމު',
   description: '',
-  // No "(optional)" marks, no Clear form button, Back / Next / Submit on the left, and Thaana typing.
-  settings: { hideTags: true, noClear: true, navLeft: true, thaanaKeys: true },
+  // No "(optional)" marks, Back / Next / Submit on the left (Clear form on the right), and Thaana typing.
+  settings: { hideTags: true, navLeft: true, thaanaKeys: true },
   questions: () => [
     TSEC('ކުއްޖާގެ މަޢުލޫމާތު', { newPage: false }),
     TQ('short', 'ފުރިހަމަ ނަން (ދިވެހިން) - އައި.ޑީ ކާޑުގައި ވާގޮތަށް', { half: true, required: true }),
@@ -1158,7 +1163,7 @@ const TEMPLATES = [{
     TQ('paragraph', 'ދަރިވަރު އުނގެނުމާއި އެހެނިހެން ހަރަކާތްތަކުގައި ބައިވެރިވުމުގައި އެއްވެސް ކަހަލަ ދަތިތަކެއްވާނަމަ، އެކަން ބަޔާންކުރައްވާ'),
     TSEC('ބެލެނިވެރިޔާގެ އިޤްރާރު', { desc: 'މި ފޯމުގައި އަޅުގަނޑު ދީފައިވާ ހުރިހާ މަޢުލޫމާތަކީ ތެދު މަޢުލޫމާތެވެ. އަދި ދަރިވަރު ސްކޫލަށް ވެއްދުމާ ގުޅޭގޮތުން ދީފައިވާ މަޢުލޫމާތަކީ ތެދު މަޢުލޫމާތުކަން ސާބިތުކުރުމަށްޓަކައި އިތުރަށް ހުށަހަޅަން އެދިއްޖެ ހިނދެއްގައި ހުށަހަޅަން ޖެހޭނެކަމަށް އަޅުގަނޑު ޤަބޫލުކުރަމެވެ.' }),
     TQ('radio', 'ދަރިވަރު ވައްދަން އެދޭ ގްރޭޑް', { options: ['ބޭބީ ނާސަރީ', 'ނާސަރީ'], choiceCols: 2, required: true }),
-    TQ('short', 'ބެލެނިވެރިޔާގެ ނަން', { required: true }),
+    TQ('short', 'ބެލެނިވެރިޔާގެ ނަން', { required: true, copyFrom: { from: 'tpl-g-name' } }),
     TQ('checkbox', 'އިޤްރާރު', { options: ['މަތީގައިވާ އިޤްރާރަށް އަޅުގަނޑު އެއްބަސްވަމެވެ'], required: true }),
     TQ('sign', 'ބެލެނިވެރިޔާގެ ސޮއި', { required: true }),
     TSEC('ފޯމާއެކު ހުށަހަޅަންޖެހޭ ތަކެތި', { newPage: false, desc: '2MB އަށް ވުރެ ކުޑަ ފައިލްއެއް (ފޮޓޯ ނުވަތަ ޕީ.ޑީ.އެފް) އަޕްލޯޑްކުރައްވާ!' }),
@@ -1917,6 +1922,14 @@ app.addEventListener('click', e => {
       return tbody.append(row);
     }
     case 'next': return turnPage(btn.form, 1);
+    case 'clear-form': { // asks first, then clears every answer and the saved draft
+      const form = btn.form, dv = current.lang === 'dv' ? 'dv' : '';
+      clearDialog.innerHTML = `<form method="dialog"${dv && ' dir="rtl"'}><p class="${dv}">${dv ? 'ފޯމުގައިވާ ހުރިހާ މަޢުލޫމާތެއް ފުހެލަން ބޭނުންތޯ؟' : 'Clear all the information in this form?'}</p>
+        <div class="lang-foot"><button class="btn ghost small ${dv}" value="">${dv ? 'ނޫނެކެވެ.' : 'No'}</button>&nbsp;<button class="btn primary small ${dv}" value="yes">${dv ? 'އާންޏެކެވެ.' : 'Yes, clear'}</button></div></form>`;
+      clearDialog.returnValue = '';
+      clearDialog.onclose = () => { if (clearDialog.returnValue === 'yes') form.reset(); };
+      return clearDialog.showModal();
+    }
     case 'back': return turnPage(btn.form, -1);
     case 'share': return copyLink();
     case 'collab': return copyLink('edit', 'Editor link copied. Anyone with it can edit this form.');
@@ -1970,20 +1983,28 @@ app.addEventListener('click', e => {
   else document.execCommand('createLink', false, url);
 });
 
-// Clear form puts dropdowns and file fields back to their placeholder.
+// Dropdowns show their picked choice, or the placeholder.
+const syncDropdowns = form => form.querySelectorAll('.dd summary').forEach(sum => {
+  const on = sum.parentElement.querySelector('input:checked');
+  sum.textContent = on ? on.parentElement.textContent : sum.dataset.ph;
+  sum.classList.toggle('ph', !on);
+  sum.parentElement.open = false;
+  const other = sum.parentElement.nextElementSibling;
+  if (other?.matches('.other-text')) other.hidden = on?.value !== OTHER;
+});
+// Clear form puts dropdowns and file fields back to their placeholder, forgets the draft and goes back to the first page.
 app.addEventListener('reset', e => {
   setTimeout(() => { // after the fields have cleared: dropdowns show their default, or the placeholder
+    e.target.querySelectorAll('[data-pick]').forEach(w => { delete w.dataset.pick; delete w.dataset.copied; });
     applyLogic(e.target);
-    e.target.querySelectorAll('.dd summary').forEach(sum => {
-      const on = sum.parentElement.querySelector('input:checked');
-      sum.textContent = on ? on.parentElement.textContent : sum.dataset.ph;
-      sum.classList.toggle('ph', !on);
-      sum.parentElement.open = false;
-      const other = sum.parentElement.nextElementSibling;
-      if (other?.matches('.other-text')) other.hidden = on?.value !== OTHER;
-    });
+    syncDropdowns(e.target);
     e.target.querySelectorAll('.cal').forEach(c => c.remove());
     e.target.querySelectorAll('.sign-pad').forEach(clearPad);
+    e.target.querySelectorAll('.invalid').forEach(w => w.classList.remove('invalid'));
+    e.target.querySelector('.field-error').hidden = true;
+    try { localStorage.removeItem(draftKey(current.id)); } catch {}
+    trail = [];
+    showPage(e.target, 0, true);
   });
   e.target.querySelectorAll('.file-field').forEach(ff => {
     ff.classList.remove('picked');
@@ -2067,7 +2088,7 @@ const HIDEABLE = ['radio', 'checkbox', 'dropdown'];
 const OTHER = '__other'; // value of the "Other" choice; the answer is the text typed next to it
 const choice = (f, q, type, o, j) => q.hidden?.includes(j) ? '' :
   `<label class="choice" data-j="${j}"><input type="${type}" name="${q.id}" value="${esc(o)}" ${String(q.def ?? '') === String(j) ? 'checked' : ''}><span>${localized(f, 'div', o, q.optionsDv?.[j])}</span></label>`;
-const otherChoice = (f, q, type) => q.other ? `<label class="choice other"><input type="${type}" name="${q.id}" value="${OTHER}"><span>${otherLabel(f)}:</span>
+const otherChoice = (f, q, type) => q.other ? `<label class="choice other"><input type="${type}" name="${q.id}" value="${OTHER}"><span${f.lang === 'dv' ? ' class="dv"' : ''}>${otherLabel(f)}:</span>
   <input type="text" class="other-text${f.lang === 'dv' ? ' dv" dir="rtl' : ''}" aria-label="${otherLabel(f)}"></label>` : '';
 
 const colHeads = q => (q.cols ?? []).map((c, k) => `<th>${esc(optLabel(q, k, 'cols'))}</th>`).join('');
@@ -2135,7 +2156,7 @@ function answerHTML(q, pre = '') {
   const cols = html => q.choiceCols > 1 ? `<div class="choices" style="--n:${q.choiceCols}">${html}</div>` : html;
   const inputs = {
     short: `<input type="text"${dvAttr} placeholder="${esc(q.placeholder)}" value="${esc(q.def)}">`,
-    number: `<input type="text" class="num" inputmode="decimal" placeholder="${esc(q.placeholder)}" value="${esc(q.def)}">`,
+    number: `<input type="text" class="num${dvAttr ? ' dvf' : ''}" inputmode="decimal" placeholder="${esc(q.placeholder)}" value="${esc(q.def)}">`,
     email: '<input type="email" autocomplete="email">',
     paragraph: `<textarea rows="3"${dvAttr} placeholder="${esc(q.placeholder)}">${esc(q.def)}</textarea>`,
     date: stampField('date', q.type === 'date' ? q : {}),
@@ -2147,7 +2168,7 @@ function answerHTML(q, pre = '') {
     file: `<label class="file-field"><input type="file"${q.accept ? ` accept="${esc(q.accept)}"` : ''}><span class="btn ghost small file-btn ${dvAttr ? 'dv' : ''}">${ICONS.upload}${dvAttr ? 'ފައިލް ނަންގަވާ' : 'Choose file'}</span>
       <span class="file-name ${dvAttr ? 'dv' : ''}" data-ph="${dvAttr ? 'އެއްވެސް ފައިލެއް ނަންގަވާފައި ނެތް' : 'No file chosen'}">${dvAttr ? 'އެއްވެސް ފައިލެއް ނަންގަވާފައި ނެތް' : 'No file chosen'}</span></label>`,
     // Signature: drawn on the pad, or a photo of one chosen instead; whichever came last is the answer.
-    sign: `<div class="sign"><canvas class="sign-pad" width="600" height="200" aria-label="${dvAttr ? 'ސޮއި' : 'Signature pad'}"></canvas>
+    sign: `<div class="sign"><canvas class="sign-pad" width="600" height="300" aria-label="${dvAttr ? 'ސޮއި' : 'Signature pad'}"></canvas>
       <div class="sign-bar"><button type="button" class="link${dvAttr ? ' dv' : ''}" data-act="sign-clear">${dvAttr ? 'ފޮހެލާ' : 'Clear'}</button>
       <label class="file-field"><input type="file" accept="image/*"><span class="btn ghost small file-btn ${dvAttr ? 'dv' : ''}">${ICONS.upload}${dvAttr ? 'ފައިލް ނަންގަވާ' : 'Choose file'}</span>
       <span class="file-name ${dvAttr ? 'dv' : ''}" data-ph="${dvAttr ? 'ސޮއި ކުރަހާ ނުވަތަ ސޮއީގެ ފޮޓޯއެއް ނަންގަވާ' : 'Draw above, or choose a photo of the signature'}">${dvAttr ? 'ސޮއި ކުރަހާ ނުވަތަ ސޮއީގެ ފޮޓޯއެއް ނަންގަވާ' : 'Draw above, or choose a photo of the signature'}</span></label></div></div>`,
@@ -2253,15 +2274,64 @@ function renderFill(done = false, answers = null) {
       ${paged && s.progress ? `<div class="pager"><span>Page <b class="pg-n">1</b> of ${pages.length}</span><progress max="${pages.length}" value="1"></progress></div>` : ''}
       <div class="fill-foot${f.settings?.navLeft ? ' nav-left' : ''}">
         <button class="btn ghost ${dv}" type="button" data-act="back" hidden>${dv ? 'ފަހަތަށް' : 'Back'}</button>
-        ${f.settings?.noClear ? '' : `<button class="btn ghost ${dv}" type="reset">${dv ? 'ފޯމު ފޮހެލާ' : 'Clear form'}</button>`}
+        <button class="btn ghost clear-btn ${dv}" type="button" data-act="clear-form">${dv ? 'ފޯމު ފުހެލާ' : 'Clear form'}</button>
         <button class="btn primary ${dv}" type="button" data-act="next">${dv ? 'ކުރިއަށް' : 'Next'}</button>
         <button class="btn primary ${dv}" type="submit">${dv ? 'ހުށަހަޅާ' : 'Submit'}</button>
       </div>
     </form>`, fillBar());
   showPage(app.querySelector('.fill'), 0);
   markThaana(app.querySelector('.fill'));
+  loadDraft(app.querySelector('.fill'));
   applyLogic(app.querySelector('.fill'));
 }
+
+// Drafts: answers so far are kept in this browser, so a refresh doesn't lose them; gone on Submit or Clear form.
+// ponytail: chosen files aren't kept (browsers can't put them back), and a form with added table rows starts afresh.
+const draftKey = id => `draft:${id}`;
+const draftFields = form => [...form.querySelectorAll('.fill-body :is(input, textarea)')];
+function saveDraft(form) {
+  const d = {
+    v: draftFields(form).map(el => el.type === 'file' ? null : ['radio', 'checkbox'].includes(el.type) ? el.checked : el.value),
+    pads: [...form.querySelectorAll('.sign-pad')].map(p => p.dataset.drawn ? p.toDataURL() : ''),
+    copies: [...form.querySelectorAll('[data-pick]')].map(w => [w.dataset.qid, w.dataset.pick, w.dataset.copied]),
+    page: [...form.querySelectorAll('.page')].findIndex(p => !p.hidden), trail,
+  };
+  try { localStorage.setItem(draftKey(current.id), JSON.stringify(d)); } catch {}
+}
+function loadDraft(form) {
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem(draftKey(current.id))); } catch {}
+  const els = draftFields(form);
+  if (!d || d.v?.length !== els.length) return;
+  els.forEach((el, i) => { const v = d.v[i]; if (v != null) typeof v === 'boolean' ? el.checked = v : el.value = v; });
+  syncDropdowns(form);
+  form.querySelectorAll('.sign-pad').forEach((pad, i) => {
+    if (!d.pads[i]) return;
+    const img = new Image();
+    img.onload = () => pad.getContext('2d').drawImage(img, 0, 0);
+    img.src = d.pads[i];
+    pad.dataset.drawn = '1';
+  });
+  d.copies.forEach(([id, pick, copied]) => { // copies keep following their source, or not, as before the refresh
+    const w = form.querySelector(`[data-qid="${id}"]`);
+    if (!w) return;
+    w.dataset.pick = pick;
+    if (copied != null) w.dataset.copied = copied;
+  });
+  const pages = form.querySelectorAll('.page');
+  if (!pages[d.page]) return;
+  trail = d.trail.filter(i => pages[i]);
+  trail.forEach(i => { pages[i].dataset.seen = ''; });
+  showPage(form, d.page);
+}
+app.addEventListener('input', e => { const form = e.target.closest?.('.fill'); if (form) saveDraft(form); });
+app.addEventListener('change', e => { const form = e.target.closest?.('.fill'); if (form) saveDraft(form); });
+// Picking a choice that copies details in (the guardian is the mother) goes on down to Next.
+app.addEventListener('change', e => {
+  const qid = e.target.closest?.('.fill [data-qid]')?.dataset.qid, j = e.target.closest('[data-j]')?.dataset.j;
+  if (qid && j != null && current.questions.some(q => q.copyFrom?.q === qid && q.copyFrom.from?.[j]))
+    e.target.closest('.fill').querySelector('.fill-foot').scrollIntoView({ behavior: 'smooth', block: 'end' });
+});
 
 const scoreHTML = g => `
   <p class="score">Score: <b>${g.score} / ${g.total}</b></p>
@@ -2375,6 +2445,7 @@ app.addEventListener('pointercancel', penUp);
 // Copied answers: q.copyFrom = { q: a choice question, from: { choice index: source question } } fills q with the source's answer
 // when that choice is picked (a guardian who is the mother gets the mother's details). The copy stays editable, and follows
 // the source until edited; picking another choice copies again, or empties q for a choice with no source.
+// Without q, copyFrom = { from: source question } follows that source until edited (the signer's name is the guardian's).
 function writeAnswer(q, wrap, v) {
   if (q.type === 'radio') return wrap.querySelectorAll('input[type=radio]').forEach(i => { i.checked = i.value === v; });
   if (q.type === 'multi') return wrap.querySelectorAll('.mf').forEach((el, k) => {
@@ -2386,9 +2457,9 @@ function writeAnswer(q, wrap, v) {
 }
 function syncCopies(form) {
   const byId = id => current.questions.find(x => x.id === id), card = id => form.querySelector(`[data-qid="${id}"]`);
-  current.questions.filter(q => q.copyFrom && card(q.id) && card(q.copyFrom.q)).forEach(q => {
-    const wrap = card(q.id), pick = byId(q.copyFrom.q), j = String(optIndex(pick, readAnswer(pick, card(pick.id))));
-    const src = byId(q.copyFrom.from?.[j]), cur = readAnswer(q, wrap), was = wrap.dataset.copied;
+  current.questions.filter(q => q.copyFrom && card(q.id) && (!q.copyFrom.q || card(q.copyFrom.q))).forEach(q => {
+    const wrap = card(q.id), pick = byId(q.copyFrom.q), j = pick ? String(optIndex(pick, readAnswer(pick, card(pick.id)))) : '';
+    const src = byId(pick ? q.copyFrom.from?.[j] : q.copyFrom.from), cur = readAnswer(q, wrap), was = wrap.dataset.copied;
     const changed = wrap.dataset.pick !== j;
     wrap.dataset.pick = j;
     if (!changed) { // the same choice: a copy follows its source until the respondent edits it
@@ -2495,12 +2566,13 @@ let trail = [];
 function turnPage(form, step) {
   const pages = [...form.querySelectorAll('.page')];
   const cur = pages.findIndex(p => !p.hidden);
-  if (step < 0) return showPage(form, trail.pop(), true);
+  if (step < 0) { showPage(form, trail.pop(), true); return saveDraft(form); }
   if (!collect(pages[cur])) return;
   const to = pages[cur].dataset.goto;
   const jump = to === '_start' ? 0 : pages.findIndex(p => p.querySelector(`[data-sec="${to}"]`));
   trail.push(cur);
   showPage(form, to && jump >= 0 ? jump : cur + 1, true);
+  saveDraft(form);
 }
 function showPage(form, n, scroll = false) {
   const pages = [...form.querySelectorAll('.page')];
@@ -2524,7 +2596,7 @@ app.addEventListener('submit', async e => {
   try {
     for (const [id, v] of Object.entries(answers)) if (v instanceof File) answers[id] = await upload(v);
     await api(`forms/${current.id}/responses`, { method: 'POST', body: { answers } });
-    try { localStorage.setItem(answeredKey(current.id), '1'); } catch {}
+    try { localStorage.setItem(answeredKey(current.id), '1'); localStorage.removeItem(draftKey(current.id)); } catch {}
     renderFill(true, answers);
   } catch {
     submit.disabled = false;

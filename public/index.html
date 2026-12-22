@@ -233,6 +233,16 @@ h1{font-size:24px;margin:0}
 .pub-foot [data-act=share]{display:inline-flex;align-items:center;gap:8px;margin-inline-end:auto;border-radius:8px}
 .pub-foot svg{width:18px;height:18px;fill:currentColor}
 .pub-foot .btn{border-radius:8px;white-space:nowrap}
+.link-btn{display:block;background:none;border:0;padding:0;margin-top:10px;font:inherit;font-size:14px;color:var(--teal-700);cursor:pointer}
+.link-btn:hover{text-decoration:underline}
+#limit-sum:empty{display:none}
+#limit-sum{margin-top:6px}
+#limit-sum button{background:none;border:0;padding:0;font:inherit;color:var(--danger);cursor:pointer;text-decoration:underline}
+.lim-sec{display:grid;gap:10px;padding:20px 24px;border-bottom:1px solid var(--line);font-size:14px}
+.lim-opt{display:flex;align-items:center;gap:14px;font-size:16px;cursor:pointer}
+.lim-in{margin-inline-start:34px;border:1px solid var(--line);border-radius:8px;padding:8px 12px;font:inherit;max-width:260px}
+.lim-in:disabled{opacity:.45}
+#closed-msg{border:1px solid var(--line);border-radius:8px;padding:8px 12px;font:inherit;resize:vertical}
 .toggle{width:36px!important;height:20px!important;border-radius:999px!important;border:0!important;background:#bdc1c6!important;position:relative;cursor:pointer}
 .toggle::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
 .toggle:checked{background:var(--teal-700)!important}
@@ -612,7 +622,9 @@ th{color:var(--teal-800)}
   <h2>Published options</h2>
   <div class="pub-sec">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h12v2H3zm0 4h12v2H3zm0 4h8v2H3zm15.6-.4 1.4 1.4-5.6 5.6H13v-1.4z"/></svg>
-    <label class="switch">Accepting responses <input type="checkbox" class="toggle" id="accepting"></label>
+    <div><label class="switch">Accepting responses <input type="checkbox" class="toggle" id="accepting"></label>
+      <button class="link-btn" data-limit>Set close date or response limit</button>
+      <div class="meta" id="limit-sum"></div></div>
   </div>
   <div class="pub-sec">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 12c2.2 0 4-1.8 4-4s-1.8-4-4-4-4 1.8-4 4 1.8 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2zm9 4c-2.7 0-8 1.3-8 4v2h16v-2c0-2.7-5.3-4-8-4z"/></svg>
@@ -622,6 +634,24 @@ th{color:var(--teal-800)}
   </div>
   <div class="pub-foot">
     <button class="btn ghost small" data-act="share"></button>
+    <button class="btn ghost small" data-close>Cancel</button>
+    <button class="btn primary small" data-save>Save</button>
+  </div>
+</dialog>
+
+<dialog id="limit-dialog" class="lang-dialog pub-dialog">
+  <h2>Stop accepting responses</h2>
+  <div class="lim-sec">
+    <label class="lim-opt"><input type="radio" name="limit" value="date"> On a date</label>
+    <input type="datetime-local" id="limit-date" class="lim-in">
+    <label class="lim-opt"><input type="radio" name="limit" value="count"> After a number of responses</label>
+    <input type="number" id="limit-count" class="lim-in" min="1" step="1" placeholder="Number of responses">
+  </div>
+  <div class="lim-sec">
+    <label for="closed-msg">Responders will see this message when the form is closed for responses</label>
+    <textarea id="closed-msg" rows="2" placeholder="This form is no longer accepting responses."></textarea>
+  </div>
+  <div class="pub-foot" style="justify-content:flex-end">
     <button class="btn ghost small" data-close>Cancel</button>
     <button class="btn primary small" data-save>Save</button>
   </div>
@@ -1267,6 +1297,9 @@ function newForm(lang, tpl) {
 
 /* ---------- editor ---------- */
 
+// Closed by hand, by its close date, or by its response limit. The server checks the same before saving a response.
+const isClosed = f => f.accepting === false || (f.closeAt && Date.parse(f.closeAt) <= Date.now())
+  || (f.maxResponses > 0 && f.responseCount >= f.maxResponses);
 const pubBtn = f => isUnpub(f.id) ? '<button class="btn dark small" data-act="publish">Publish</button>'
   : `<button class="btn pub-on small" data-act="publish">Published${ICONS.tune}</button>`;
 const btn = (act, label, icon) => `<button class="icon-btn" data-act="${act}" title="${label}" aria-label="${label}">${icon}</button>`;
@@ -2041,7 +2074,9 @@ app.addEventListener('click', e => {
           document.querySelector('[data-act=publish]').click();
         }, failed);
       }
-      document.getElementById('accepting').checked = current.accepting !== false;
+      draft = { closeAt: current.closeAt, maxResponses: current.maxResponses, closedMessage: current.closedMessage };
+      document.getElementById('accepting').checked = !isClosed(current);
+      limitSummary();
       return publishDialog.showModal();
     case 'csv': return downloadCSV();
     case 'pdf': return downloadPDF();
@@ -2162,17 +2197,62 @@ document.addEventListener('click', e => app.querySelectorAll('.more[open]').forE
 }));
 
 publishDialog.querySelector('[data-act=share]').innerHTML = RT_CMDS.createLink[1] + 'Copy responder link';
-// Like Google Forms, the toggle only takes effect on Save; Cancel (or Esc) leaves the form as it was.
+// Like Google Forms, nothing changes until Save; Cancel (or Esc) leaves the form as it was.
+// draft holds the close date, response limit and closed message while the dialogs are open.
+let draft = {};
+const limitDialog = document.getElementById('limit-dialog');
+const localInput = iso => new Date(Date.parse(iso) - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
+function limitSummary() {
+  const when = draft.closeAt && new Date(draft.closeAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  const text = when ? `Closes ${when}` : draft.maxResponses ? `Closes after ${draft.maxResponses} response${draft.maxResponses == 1 ? '' : 's'}` : '';
+  document.getElementById('limit-sum').innerHTML = text && `${esc(text)} · <button data-unlimit>Remove</button>`;
+}
 publishDialog.addEventListener('click', e => {
   if (e.target.closest('[data-act=share]')) copyLink();
   if (e.target.closest('[data-close]')) publishDialog.close();
+  if (e.target.closest('[data-unlimit]')) { draft.closeAt = draft.maxResponses = undefined; limitSummary(); }
+  if (e.target.closest('[data-limit]')) {
+    const kind = draft.maxResponses ? 'count' : 'date';
+    limitDialog.querySelector(`[value=${kind}]`).checked = true;
+    document.getElementById('limit-date').value = draft.closeAt ? localInput(draft.closeAt) : '';
+    document.getElementById('limit-count').value = draft.maxResponses || '';
+    document.getElementById('closed-msg').value = draft.closedMessage || '';
+    limitKind();
+    return limitDialog.showModal();
+  }
   if (!e.target.closest('[data-save]')) return;
-  const on = document.getElementById('accepting').checked;
+  let on = document.getElementById('accepting').checked;
   publishDialog.close();
-  if (on === (current.accepting !== false)) return;
-  current.accepting = on;
+  const next = { ...current, ...draft, accepting: on };
+  // Switching responses back on after the date or limit has passed removes that date or limit.
+  if (on && isClosed(current) && isClosed(next)) next.closeAt = next.maxResponses = undefined;
+  if (['accepting', 'closeAt', 'maxResponses', 'closedMessage'].every(k => next[k] === current[k])) return;
+  const was = !isClosed(current);
+  Object.assign(current, next);
   saveForms(true);
-  toast(on ? 'Accepting responses' : 'Not accepting responses');
+  on = !isClosed(current);
+  toast(on !== was ? (on ? 'Accepting responses' : 'Not accepting responses') : 'Saved');
+});
+
+const limitKind = () => {
+  const kind = limitDialog.querySelector('[name=limit]:checked').value;
+  document.getElementById('limit-date').disabled = kind !== 'date';
+  document.getElementById('limit-count').disabled = kind !== 'count';
+};
+limitDialog.addEventListener('change', e => { if (e.target.name === 'limit') limitKind(); });
+limitDialog.addEventListener('click', e => {
+  if (e.target.closest('[data-close]')) return limitDialog.close();
+  if (!e.target.closest('[data-save]')) return;
+  const kind = limitDialog.querySelector('[name=limit]:checked').value;
+  const date = document.getElementById('limit-date').value, count = +document.getElementById('limit-count').value;
+  if (kind === 'date' && !(date && new Date(date) > new Date())) return toast('Choose a date and time in the future');
+  if (kind === 'count' && !(Number.isInteger(count) && count > current.responseCount))
+    return toast(`Enter a whole number above ${current.responseCount}, the responses so far`);
+  draft.closeAt = kind === 'date' ? new Date(date).toISOString() : undefined;
+  draft.maxResponses = kind === 'count' ? count : undefined;
+  draft.closedMessage = document.getElementById('closed-msg').value.trim() || undefined;
+  limitDialog.close();
+  limitSummary();
 });
 
 // Steps back one saved version (or drops unsaved typing) and saves that.
@@ -2341,11 +2421,11 @@ function renderFill(done = false, answers = null) {
         <p class="${dv}">${dv ? 'ތިޔަ ފަރާތުން ވަނީ މި ފޯމަށް ހުށަހެޅުމެއް ހުށަހަޅުއްވާފައި.' : 'You have already responded to this form.'}</p>
       </section>`, fillBar());
   }
-  if (f.accepting === false && !preview) {
+  if (isClosed(f) && !preview) {
     return shell(`
       <section class="card thanks">
         ${localized(f, 'h2', f.title || untitled(f), f.titleDv, headCls(f, 'titleFont', 'eamaan'), '', clean)}
-        <p class="${dv}">${dv ? 'ފޯމު ހުށަހެޅުމުގެ މުއްދަތު ހަމަވެފައި' : 'This form is no longer accepting responses.'}</p>
+        <p class="${dv}" style="unicode-bidi:plaintext">${f.closedMessage ? esc(f.closedMessage) : dv ? 'ފޯމު ހުށަހެޅުމުގެ މުއްދަތު ހަމަވެފައި' : 'This form is no longer accepting responses.'}</p>
       </section>`, fillBar());
   }
   // Sections: the form's start, then one per section item; a section's items stay together.

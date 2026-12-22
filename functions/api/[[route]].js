@@ -72,7 +72,13 @@ export async function onRequest({ request, env, params }) {
       const body = await request.json();
       const form = await db.prepare('SELECT data FROM forms WHERE id = ?').bind(id).first();
       if (!form) return json({ error: 'Form not found' }, 404);
-      if (JSON.parse(form.data).accepting === false) return json({ error: 'Form is not accepting responses' }, 403);
+      // Closed by hand, by its close date, or by its response limit (see isClosed in index.html).
+      // ponytail: the limit can be passed by responses sent at the same moment; fine for council forms.
+      const f = JSON.parse(form.data);
+      const count = f.maxResponses > 0
+        ? (await db.prepare('SELECT COUNT(*) AS n FROM responses WHERE form_id = ?').bind(id).first()).n : 0;
+      if (f.accepting === false || (f.closeAt && Date.parse(f.closeAt) <= Date.now()) || (f.maxResponses > 0 && count >= f.maxResponses))
+        return json({ error: 'Form is not accepting responses' }, 403);
       const at = new Date().toISOString();
       const rid = crypto.randomUUID();
       await db.prepare('INSERT INTO responses (id, form_id, submitted_at, answers) VALUES (?, ?, ?, ?)')

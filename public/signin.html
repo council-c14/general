@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in | Maaungoodhoo Council</title>
+<style>
+:root{--teal-900:#063a3c;--teal-800:#0a4f51;--ink:#0d2b2c;--muted:#5b7473;--danger:#b3261e}
+html{background:var(--teal-900)}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:16px;box-sizing:border-box;
+  font-family:"Segoe UI",system-ui,Roboto,Arial,sans-serif;color:var(--ink);
+  background:linear-gradient(170deg,#0f6b68 0%,var(--teal-800) 50%,var(--teal-900) 100%) fixed}
+.card{background:#fff;border-radius:24px;padding:32px 28px;width:min(380px,100%);box-sizing:border-box;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+img{height:64px}
+h1{margin:12px 0 4px;font-size:22px;color:var(--teal-800)}
+p{margin:0 0 22px;color:var(--muted);font-size:14px}
+#btn{display:flex;justify-content:center;min-height:44px}
+#msg{margin:16px 0 0;color:var(--danger);font-size:14px}
+#msg:empty{display:none}
+</style>
+</head>
+<body>
+<main class="card">
+  <img src="emblem.png" alt="Emblem of the Maldives">
+  <h1>Sign in</h1>
+  <p>Secretariat of the Maaungoodhoo Council</p>
+  <div id="btn"></div>
+  <p id="msg" role="alert"></p>
+</main>
+<script>
+const msg = t => document.getElementById('msg').textContent = t;
+// Only return to a page on this site.
+const next = (n => n && n.startsWith('/') && !n.startsWith('//') ? n : '/')(new URLSearchParams(location.search).get('next'));
+
+async function signedIn({ credential }) {
+  msg('');
+  const res = await fetch('/api/auth/login', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ credential }),
+  }).catch(() => null);
+  if (res?.ok) return location.replace(next);
+  const err = await res?.json().catch(() => ({}));
+  msg(res?.status === 403 ? `${err.email} is not allowed to sign in here. Use the council's Google account.`
+    : 'Could not sign in. Check your connection and try again.');
+  google.accounts.id.disableAutoSelect();
+}
+
+(async () => {
+  const res = await fetch('/api/auth/me').catch(() => null);
+  if (res?.ok) return location.replace(next);
+  const { clientId } = await res?.json().catch(() => ({})) ?? {};
+  if (!clientId) return msg('Google sign-in is not set up yet (GOOGLE_CLIENT_ID).');
+  const s = document.createElement('script');
+  s.src = 'https://accounts.google.com/gsi/client';
+  s.onload = () => {
+    google.accounts.id.initialize({ client_id: clientId, callback: signedIn });
+    google.accounts.id.renderButton(document.getElementById('btn'), { theme: 'outline', size: 'large', shape: 'pill', text: 'signin_with' });
+  };
+  s.onerror = () => msg('Could not load Google sign-in. Check your connection and reload.');
+  document.head.append(s);
+})();
+</script>
+</body>
+</html>

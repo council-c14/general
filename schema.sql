@@ -39,3 +39,10 @@ CREATE TABLE IF NOT EXISTS billing (
   updated_at TEXT NOT NULL,
   PRIMARY KEY (kind, id)
 );
+
+-- Google sign-in sessions. Created on first request by the API as well.
+CREATE TABLE IF NOT EXISTS sessions (
+  id TEXT PRIMARY KEY,
+  email TEXT NOT NULL,
+  expires_at TEXT NOT NULL
+);

@@ -78,6 +78,8 @@ h1{font-size:24px;margin:0}
 .brand-mini img{height:34px}
 .brand-mini span{font-weight:700;color:var(--teal-800)}
 .topbar .exit{margin-inline-start:auto}
+.who{margin:-6px 0 18px;color:#cfe5e2;font-size:13px}
+.who .link{background:none;border:0;padding:0;font:inherit;color:#fff;text-decoration:underline;cursor:pointer}
 .preview-bar{direction:ltr}
 .preview-bar span{font-weight:700;color:var(--teal-800)}
 .preview-bar .btn.exit{flex:none;padding:5px 12px;font-size:12px}
@@ -1028,9 +1030,14 @@ const api = async (path, opts = {}) => {
     headers: { 'Content-Type': 'application/json' },
     body: opts.body ? JSON.stringify(opts.body) : undefined,
   });
+  if (res.status === 401) signIn();
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
 };
+// Editing needs the council's Google account; respondents (#/fill/…) never sign in.
+const signIn = () => location.replace(`/signin?next=${encodeURIComponent(location.pathname + location.hash)}`);
+let me = null;
+const signOut = () => fetch('/api/auth/logout', { method: 'POST' }).finally(() => { me = null; signIn(); });
 const failed = () => toast('Could not reach the server. Check your connection and try again.');
 
 // A new form (blank or from a template) stays in this browser, not on the server, until Publish is pressed.
@@ -1066,6 +1073,7 @@ function toast(msg) {
 
 async function route() {
   const [view, id] = location.hash.replace(/^#\/?/, '').split('/');
+  if (view !== 'fill' && !me && !(me = await api('auth/me').then(r => r.email, e => (e.message !== 'HTTP 401' && failed(), null)))) return;
   if (id !== current?.id) undoStack = [];
   current = !id ? null : isUnpub(id) ? unpublished() : await api(`forms/${id}`).catch(() => null);
   if (current) saved = snap();
@@ -1150,6 +1158,7 @@ async function renderHome() {
       <h1>My forms</h1>
       <button class="btn light" data-act="new">+ New form</button>
     </div>
+    <p class="who">Signed in as ${esc(me)} · <button class="link" data-act="sign-out">Sign out</button></p>
     ${forms.length
       ? `<div class="grid">${forms.map(tile).join('')}</div>`
       : `<section class="card empty">No forms yet. Create one to start collecting responses.</section>`}
@@ -1890,6 +1899,7 @@ app.addEventListener('click', e => {
 
   switch (btn.dataset.act) {
     case 'new': return langDialog.showModal();
+    case 'sign-out': return signOut();
     case 'use-tpl': return newForm(null, TEMPLATES[+btn.dataset.tpl]);
     case 'del-form':
       if (!confirm('Delete this form and all its responses?')) return;

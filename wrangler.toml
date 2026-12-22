@@ -6,3 +6,9 @@ pages_build_output_dir = "public"
 binding = "DB"
 database_name = "council-forms"
 database_id = "1fec2368-e465-46e7-8dee-39fc88389c72"
+
+[vars]
+# Google sign-in: the OAuth web client ID from Google Cloud Console (APIs & Services → Credentials).
+GOOGLE_CLIENT_ID = ""
+# Who may sign in to edit forms and use billing, comma separated. Respondents never sign in.
+ALLOWED_EMAILS = "maaungoodhoocouncil@gmail.com"

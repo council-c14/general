@@ -1610,6 +1610,11 @@ importDialog.addEventListener('click', async e => {
   toast(`Imported ${src.questions.length} item${src.questions.length === 1 ? '' : 's'}`);
 });
 
+// Files picked on a form upload straight away, so Submit doesn't wait for them and a refresh keeps them:
+// the input then holds the upload ({ name, url }) in data-up, and preUploads has the upload for the File.
+// ponytail: a file replaced, or a form never submitted, leaves its upload unused on the server.
+const preUploads = new WeakMap();
+const upOf = input => input.dataset.up ? JSON.parse(input.dataset.up) : '';
 async function upload(file) {
   const res = await fetch(`/api/forms/${current.id}/files`, {
     method: 'POST',
@@ -1779,9 +1784,15 @@ app.addEventListener('change', e => {
   if (ff) { // show the chosen file's name next to the button
     const pad = ff.closest('.sign')?.querySelector('.sign-pad');
     if (pad && e.target.files[0]) clearPad(pad);
-    const name = ff.querySelector('.file-name');
-    name.textContent = e.target.files[0]?.name ?? name.dataset.ph;
-    return ff.classList.toggle('picked', !!e.target.files[0]);
+    const name = ff.querySelector('.file-name'), file = e.target.files[0];
+    name.textContent = file?.name ?? name.dataset.ph;
+    delete e.target.dataset.up;
+    if (file && ff.closest('.fill') && file.size <= MAX_FILE && (!e.target.accept || accepts(e.target.accept, file))) {
+      const up = upload(file).catch(() => null); // a failed upload is tried again on Submit
+      preUploads.set(file, up);
+      up.then(u => { if (u && e.target.files[0] === file) { e.target.dataset.up = JSON.stringify(u); saveDraft(ff.closest('.fill')); } });
+    }
+    return ff.classList.toggle('picked', !!file);
   }
   const dd = e.target.closest('.dd');
   if (dd) { // picked from a dropdown: show it in the field and close the list
@@ -1892,6 +1903,7 @@ app.addEventListener('click', e => {
       const sign = btn.closest('.sign'), file = sign.querySelector('input'), name = sign.querySelector('.file-name');
       clearPad(sign.querySelector('.sign-pad'));
       file.value = '';
+      delete file.dataset.up;
       name.textContent = name.dataset.ph;
       return file.dispatchEvent(new Event('change', { bubbles: true }));
     }
@@ -2027,6 +2039,7 @@ app.addEventListener('reset', e => {
   });
   e.target.querySelectorAll('.file-field').forEach(ff => {
     ff.classList.remove('picked');
+    delete ff.querySelector('input').dataset.up;
     ff.querySelector('.file-name').textContent = ff.querySelector('.file-name').dataset.ph;
   });
 });
@@ -2305,12 +2318,12 @@ function renderFill(done = false, answers = null) {
 }
 
 // Drafts: answers so far are kept in this browser, so a refresh doesn't lose them; gone on Submit or Clear form.
-// ponytail: chosen files aren't kept (browsers can't put them back), and a form with added table rows starts afresh.
+// Files come back once uploaded (see preUploads). ponytail: a form with added table rows starts afresh.
 const draftKey = id => `draft:${id}`;
 const draftFields = form => [...form.querySelectorAll('.fill-body :is(input, textarea)')];
 function saveDraft(form) {
   const d = {
-    v: draftFields(form).map(el => el.type === 'file' ? null : ['radio', 'checkbox'].includes(el.type) ? el.checked : el.value),
+    v: draftFields(form).map(el => el.type === 'file' ? el.dataset.up ?? null : ['radio', 'checkbox'].includes(el.type) ? el.checked : el.value),
     pads: [...form.querySelectorAll('.sign-pad')].map(p => p.dataset.drawn ? p.toDataURL() : ''),
     copies: [...form.querySelectorAll('[data-pick]')].map(w => [w.dataset.qid, w.dataset.pick, w.dataset.copied]),
     page: [...form.querySelectorAll('.page')].findIndex(p => !p.hidden), trail,
@@ -2322,7 +2335,14 @@ function loadDraft(form) {
   try { d = JSON.parse(localStorage.getItem(draftKey(current.id))); } catch {}
   const els = draftFields(form);
   if (!d || d.v?.length !== els.length) return;
-  els.forEach((el, i) => { const v = d.v[i]; if (v != null) typeof v === 'boolean' ? el.checked = v : el.value = v; });
+  els.forEach((el, i) => {
+    const v = d.v[i];
+    if (v == null) return;
+    if (el.type !== 'file') return typeof v === 'boolean' ? el.checked = v : el.value = v;
+    el.dataset.up = v; // an uploaded file comes back by name
+    el.closest('.file-field').classList.add('picked');
+    el.closest('.file-field').querySelector('.file-name').textContent = JSON.parse(v).name;
+  });
   syncDropdowns(form);
   form.querySelectorAll('.sign-pad').forEach((pad, i) => {
     if (!d.pads[i]) return;
@@ -2384,10 +2404,10 @@ function readAnswer(q, wrap, logic = false) {
     cbgrid: () => Object.fromEntries(q.options.map((r, j) => [r, row(j)])),
     table: () => [...wrap.querySelectorAll('tbody tr')]
       .map(tr => [...tr.querySelectorAll('input')].map(i => i.value.trim())).filter(r => r.some(Boolean)),
-    file: () => wrap.querySelector('input').files[0] ?? '',
+    file: () => wrap.querySelector('input').files[0] ?? upOf(wrap.querySelector('input')),
     date: () => { const field = wrap.querySelector('.date-field'), d = field.dataset.typeFmt && parseDate(field.querySelector('.date-text').value.trim(), field.dataset.typeFmt);
       return d ? fmtDate(d, field.dataset.fmt) : field.querySelector('.date-text').value.trim(); },
-    sign: () => wrap.querySelector('input').files[0] ?? (wrap.querySelector('.sign-pad').dataset.drawn ? dataFile(wrap.querySelector('.sign-pad').toDataURL(), 'signature.png') : ''),
+    sign: () => wrap.querySelector('input').files[0] ?? (wrap.querySelector('.sign-pad').dataset.drawn ? dataFile(wrap.querySelector('.sign-pad').toDataURL(), 'signature.png') : upOf(wrap.querySelector('input'))),
     multi: () => Object.fromEntries([...wrap.querySelectorAll('.mf')].map((el, k) => [q.cols[k], el.querySelector('.dd') ? el.querySelector('input:checked')?.value ?? '' : el.querySelector('input, textarea').value.trim()])),
   }[q.type]?.() ?? wrap.querySelector('input, textarea, select').value.trim();
 }
@@ -2449,7 +2469,7 @@ app.addEventListener('pointerdown', e => {
   ctx.beginPath(); ctx.moveTo(...at(e)); ctx.lineTo(...at(e)); ctx.stroke();
   pen = { pad, ctx, at };
   const file = pad.closest('.sign').querySelector('input'), name = pad.closest('.sign').querySelector('.file-name');
-  if (file.value) { file.value = ''; name.textContent = name.dataset.ph; }
+  if (file.value || file.dataset.up) { file.value = ''; delete file.dataset.up; name.textContent = name.dataset.ph; pad.closest('.sign').querySelector('.file-field').classList.remove('picked'); }
 });
 app.addEventListener('pointermove', e => { if (pen) { pen.ctx.lineTo(...pen.at(e)); pen.ctx.stroke(); } });
 const penUp = () => {
@@ -2611,14 +2631,17 @@ app.addEventListener('submit', async e => {
   const answers = collect(e.target);
   if (!answers) return;
   const submit = e.target.querySelector('[type=submit]');
+  const label = submit.textContent, dv = current.lang === 'dv';
   submit.disabled = true;
-  try {
-    for (const [id, v] of Object.entries(answers)) if (v instanceof File) answers[id] = await upload(v);
+  submit.textContent = dv ? 'ހުށަހަޅަނީ…' : 'Submitting…';
+  try { // files mostly uploaded when picked; the rest (a drawn signature) go together
+    await Promise.all(Object.entries(answers).map(async ([id, v]) => { if (v instanceof File) answers[id] = (await preUploads.get(v)) ?? await upload(v); }));
     await api(`forms/${current.id}/responses`, { method: 'POST', body: { answers } });
     try { localStorage.setItem(answeredKey(current.id), '1'); localStorage.removeItem(draftKey(current.id)); } catch {}
     renderFill(true, answers);
   } catch {
     submit.disabled = false;
+    submit.textContent = label;
     failed();
   }
 });

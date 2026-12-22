@@ -801,7 +801,7 @@ const fmtTime = (n, fmt) => {
 };
 const okStamp = (type, v, fmt) => (type === 'date' ? parseDate : parseTime)(v, fmt || DEF_FMT[type]) !== null;
 // Formats of fixed-width numbers only (dd/mm/yyyy, HH:mm) fill in their separators as digits are typed; others are typed freely.
-const maskTpl = fmt => fmt.replace(/yyyy|yy|dd|mm|HH|hh/g, k => '#'.repeat(k.length));
+const maskTpl = fmt => fmt.replace(/([dm])\1{2,}|yyyy|yy|dd|mm|HH|hh/g, k => k.length > 2 && /[dm]/.test(k) ? k : '#'.repeat(k.length)); // names (mmm, dddd) stay letters
 const masked = fmt => !/[dmyha]/i.test(maskTpl(fmt));
 function mask(v, fmt) {
   if (!masked(fmt)) return v;

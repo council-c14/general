@@ -431,7 +431,10 @@ input[type=radio]:focus-visible,input[type=checkbox]:focus-visible{outline:3px s
 .cal :is(button:hover,button:focus-visible){background:var(--teal-100)}
 .cal.dv .cal-grid i{font-size:11px}
 .date-text.dvf{font-family:Faruma,system-ui,sans-serif}
-.cal-grid button.on{background:var(--teal-700);color:#fff}
+.cal :is(.cal-grid,.cal-months) button.on{background:var(--teal-700);color:#fff}
+.cal-head .cal-title{width:auto;height:32px;padding:0 12px;border-radius:16px;font-size:inherit;font-weight:700}
+.cal-months{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.cal-months button{border:1px solid var(--line);background:none;border-radius:10px;padding:14px 4px;cursor:pointer;font:inherit}
 .choice.other{align-items:center}
 .lc-choice{border-top:1px solid var(--line);padding-top:8px;display:grid;gap:6px}
 .lc-name{font-weight:600}
@@ -817,17 +820,21 @@ const fmtPicker = (field, cur, type, idx) => {
     ${custom ? `<input data-field="${field}"${ix} value="${esc(cur)}" placeholder="e.g. ${type === 'date' ? 'dd mmm yyyy' : 'h:mm a'}" aria-label="Custom format">` : ''}`;
 };
 // Month calendar under a date field; weeks start on `start` (0 Sunday, 1 Monday, 6 Saturday).
-function calHTML(y, m, start, sel) {
+// Clicking the month name switches to a year of month cards (months = true), where the arrows step by year.
+function calHTML(y, m, start, sel, months) {
   const first = new Date(y, m, 1), lead = (first.getDay() - start + 7) % 7, days = new Date(y, m + 1, 0).getDate();
   const dv = dvNames();
   const names = [...Array(7)].map((_, i) => dv ? DAYS_DV_CAL[(i + start) % 7] : 'SuMoTuWeThFrSa'.substr((i + start) % 7 * 2, 2));
   const on = d => sel && sel.getFullYear() === y && sel.getMonth() === m && sel.getDate() === d;
-  return `<div class="cal${dv ? ' dv' : ''}" data-y="${y}" data-m="${m}">
-    <div class="cal-head"><button type="button" data-act="cal-nav" data-step="-1" aria-label="Previous month">‹</button>
-      <b>${dv ? `${MONTHS_DV[m]} ${y}` : first.toLocaleString('en', { month: 'long', year: 'numeric' })}</b>
-      <button type="button" data-act="cal-nav" data-step="1" aria-label="Next month">›</button></div>
-    <div class="cal-grid">${names.map(n => `<i>${n}</i>`).join('')}${'<span></span>'.repeat(lead)}${[...Array(days)].map((_, i) =>
-      `<button type="button" data-act="cal-day" data-d="${i + 1}" class="${on(i + 1) ? 'on' : ''}">${i + 1}</button>`).join('')}</div>
+  const mName = i => dv ? MONTHS_DV[i] : MONTHS[i].slice(0, 3);
+  const step = months ? 12 : 1, unit = months ? 'year' : 'month';
+  return `<div class="cal${dv ? ' dv' : ''}" data-y="${y}" data-m="${m}"${months ? ' data-months' : ''}>
+    <div class="cal-head"><button type="button" data-act="cal-nav" data-step="-${step}" aria-label="Previous ${unit}">‹</button>
+      ${months ? `<b>${y}</b>` : `<button type="button" class="cal-title" data-act="cal-months" aria-label="Choose month">${dv ? `${MONTHS_DV[m]} ${y}` : first.toLocaleString('en', { month: 'long', year: 'numeric' })}</button>`}
+      <button type="button" data-act="cal-nav" data-step="${step}" aria-label="Next ${unit}">›</button></div>
+    ${months ? `<div class="cal-months">${MONTHS.map((_, i) => `<button type="button" data-act="cal-month" data-mo="${i}" class="${i === m ? 'on' : ''}">${mName(i)}</button>`).join('')}</div>`
+    : `<div class="cal-grid">${names.map(n => `<i>${n}</i>`).join('')}${'<span></span>'.repeat(lead)}${[...Array(days)].map((_, i) =>
+      `<button type="button" data-act="cal-day" data-d="${i + 1}" class="${on(i + 1) ? 'on' : ''}">${i + 1}</button>`).join('')}</div>`}
   </div>`;
 }
 // Date and time answers: a text box in the field's format, with a calendar (dates) or the browser's time picker (times).
@@ -1889,8 +1896,13 @@ app.addEventListener('click', e => {
         return text.dispatchEvent(new Event('input', { bubbles: true })); // logic may depend on it
       }
       const t = new Date(+cal.dataset.y, +cal.dataset.m + +btn.dataset.step, 1);
-      cal.outerHTML = calHTML(t.getFullYear(), t.getMonth(), +field.dataset.week, boxDate(field));
+      cal.outerHTML = calHTML(t.getFullYear(), t.getMonth(), +field.dataset.week, boxDate(field), 'months' in cal.dataset);
       return field.querySelector(`[data-step="${btn.dataset.step}"]`).focus();
+    }
+    case 'cal-months': case 'cal-month': {
+      const field = btn.closest('.date-field'), cal = btn.closest('.cal'), months = btn.dataset.act === 'cal-months';
+      cal.outerHTML = calHTML(+cal.dataset.y, months ? +cal.dataset.m : +btn.dataset.mo, +field.dataset.week, boxDate(field), months);
+      return field.querySelector(months ? '.cal-months .on' : '.cal-title').focus();
     }
     case 'pick-time': {
       const pick = btn.previousElementSibling, field = btn.closest('.date-field');

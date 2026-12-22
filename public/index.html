@@ -252,6 +252,7 @@ h1{font-size:24px;margin:0}
 .set-head{font-size:18px;color:var(--teal-800);margin:0 0 6px}
 .set-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0;border-top:1px solid var(--line);cursor:pointer}
 .set-row > span{display:flex;flex-direction:column;gap:2px}
+.set-row .lim-num{width:110px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;font:inherit;text-align:center}
 .set-msg{display:block;padding-top:12px;border-top:1px solid var(--line)}
 .set-msg textarea{display:block;width:100%;margin-top:8px;border:1px solid var(--line);border-radius:12px;padding:10px 14px;resize:vertical}
 .pager{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px;margin-top:16px}
@@ -1509,6 +1510,10 @@ function settingsHTML() {
     <section class="card">
       <h2 class="set-head">Responses</h2>
       ${row('accepting', 'Accepting responses', 'Turn off to close the form to new responses.', current.accepting !== false)}
+      <label class="set-row">
+        <span><strong>Response limit</strong><span class="meta">Stops accepting responses after this many. ${plural(current.responseCount || 0, 'response')} so far. Leave blank for no limit.</span></span>
+        <input type="number" class="lim-num" min="1" step="1" placeholder="No limit" data-setting="maxResponses" value="${current.maxResponses ?? ''}">
+      </label>
       ${row('email', 'Collect email addresses', 'Respondents must enter their email before answering.', s.email)}
       ${row('once', 'Limit to 1 response', 'One response per phone or computer. Clearing browser data allows another.', s.once)}
     </section>
@@ -1870,6 +1875,8 @@ app.addEventListener('input', e => {
     const key = e.target.dataset.setting;
     const val = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
     if (key === 'accepting') current.accepting = val;
+    // Same limit as Published options → Set close date or response limit; blank or 0 removes it.
+    else if (key === 'maxResponses') current.maxResponses = Math.floor(val) > 0 ? Math.floor(val) : undefined;
     else (current.settings ||= {})[key] = val;
     return saveForms();
   }
@@ -2204,7 +2211,7 @@ const limitDialog = document.getElementById('limit-dialog');
 const localInput = iso => new Date(Date.parse(iso) - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
 function limitSummary() {
   const when = draft.closeAt && new Date(draft.closeAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
-  const text = when ? `Closes ${when}` : draft.maxResponses ? `Closes after ${draft.maxResponses} response${draft.maxResponses == 1 ? '' : 's'}` : '';
+  const text = [when && `Closes ${when}`, draft.maxResponses && `Closes after ${plural(draft.maxResponses, 'response')}`].filter(Boolean).join(' or ');
   document.getElementById('limit-sum').innerHTML = text && `${esc(text)} · <button data-unlimit>Remove</button>`;
 }
 publishDialog.addEventListener('click', e => {

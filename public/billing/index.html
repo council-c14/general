@@ -35,8 +35,9 @@ h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.01em}
 .biz-mark img{width:100%;height:100%;object-fit:contain;background:#fff}
 .biz-name{font-weight:600;font-size:13px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .biz-sub{font-size:11px;color:var(--muted)}
-.nav a{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:5px;color:var(--ink-2);font-weight:500}
-.nav a:hover{background:#e4e4df;text-decoration:none}
+.nav button{width:100%;background:none;border:0;font:inherit;text-align:start;cursor:pointer}
+.nav :is(a,button){display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:5px;color:var(--ink-2);font-weight:500}
+.nav :is(a,button):hover{background:#e4e4df;text-decoration:none}
 .nav a.on{background:var(--panel);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
 .nav svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none;opacity:.8}
 .nav-label{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--faint);padding:14px 10px 4px}
@@ -285,7 +286,7 @@ dialog::backdrop{background:rgba(28,28,24,.35)}
   .side{position:sticky;height:auto;flex-direction:row;align-items:center;overflow-x:auto;padding:8px 12px;z-index:10;border-right:0;border-bottom:1px solid var(--line)}
   .biz{padding:0 8px 0 0}.biz-sub,.nav-label,.side-foot,.biz-name{display:none}
   .nav{display:flex;gap:2px}
-  .nav a{white-space:nowrap}
+  .nav :is(a,button){white-space:nowrap}
   main{padding:20px 16px 48px}
   .kpis,.grid4{grid-template-columns:1fr 1fr}
   .kpi:nth-child(3){border-left:0}
@@ -310,6 +311,7 @@ dialog::backdrop{background:rgba(28,28,24,.35)}
       <div class="nav-label">Setup</div>
       <a href="#/templates" data-nav="templates"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>Templates</a>
       <a href="#/settings" data-nav="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>Business settings</a>
+      <button type="button" id="sign-out"><svg viewBox="0 0 24 24"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>Sign out</button>
     </nav>
     <div class="side-foot" id="side-foot"></div>
   </aside>
@@ -1279,6 +1281,10 @@ document.addEventListener('click', async e => {
   }
   return docAction(act, v);
 });
+
+// Signs out of the council's Google account here and in Council Forms (one session for both).
+$('#sign-out').onclick = () => fetch('/api/auth/logout', { method: 'POST' })
+  .finally(() => location.replace(`/signin?next=${encodeURIComponent(location.pathname + location.hash)}`));
 
 (async function boot() {
   try {

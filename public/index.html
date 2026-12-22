@@ -831,14 +831,21 @@ function calHTML(y, m, start, sel) {
   </div>`;
 }
 // Date and time answers: a text box in the field's format, with a calendar (dates) or the browser's time picker (times).
+// A date with q.typeFmt is typed in that format (dd/mm/yyyy) and shown in its own (q.fmt, "15 ޑިސެންބަރު 2021") once
+// filled in and left, or picked from the calendar; going back into it to edit shows the typing format again.
 function stampField(type, q = {}) {
-  const fmt = q.fmt || DEF_FMT[type];
+  const fmt = q.fmt || DEF_FMT[type], tf = q.typeFmt || fmt;
   const date = type === 'date';
-  return `<div class="date-field ${date ? '' : 'time-field'}" data-fmt="${esc(fmt)}" data-type="${type}" data-week="${+q.weekStart || 0}">
-    <input type="text" class="date-text${dvNames() && /mmm|ddd/.test(fmt) ? ' dvf" dir="rtl' : ''}" ${masked(fmt) ? `inputmode="numeric" maxlength="${maskTpl(fmt).length}"` : ''} placeholder="${esc(q.placeholder || fmt)}" value="${esc(q.def)}" autocomplete="off">
+  return `<div class="date-field ${date ? '' : 'time-field'}" data-fmt="${esc(fmt)}"${q.typeFmt ? ` data-type-fmt="${esc(q.typeFmt)}"` : ''} data-type="${type}" data-week="${+q.weekStart || 0}">
+    <input type="text" class="date-text${dvNames() && /mmm|ddd/.test(fmt) ? ' dvf" dir="rtl' : ''}" ${masked(tf) ? `inputmode="numeric" maxlength="${maskTpl(tf).length}"` : ''} placeholder="${esc(q.placeholder || tf)}" value="${esc(q.def)}" autocomplete="off">
     ${q.noPicker ? '' : `${date ? '' : '<input type="time" class="time-pick" tabindex="-1" aria-hidden="true">'}<button type="button" class="date-btn" data-act="pick-${type}" title="Choose ${type}"></button>`}
   </div>`;
 }
+// The date in a date box, in either of its formats.
+const boxDate = field => {
+  const v = field.querySelector('.date-text').value;
+  return parseDate(v, field.dataset.fmt) ?? (field.dataset.typeFmt ? parseDate(v, field.dataset.typeFmt) : null);
+};
 // Conditional logic on q.logic: { hide: always hidden, when: 'show' | 'hide', join: 'and' | 'or', items: [condition or group] }.
 // A condition is { q, op, v }; a group is { join, items: [conditions] }. Older forms kept one condition in q.showIf.
 const logicOf = q => q.logic ?? (q.showIf?.q ? { when: 'show', join: 'and', items: [q.showIf] } : {});
@@ -1085,7 +1092,7 @@ langDialog.addEventListener('click', e => {
 // ponytail: templates live here in code; move them to storage if staff need to make their own.
 const TQ = (type, text, more = {}) => ({ ...newQ(), type, text, required: false, ...more });
 const TSEC = (text, more = {}) => ({ ...newBlock('section'), text, ...more });
-const BORN = 'd mmmm yyyy'; // birth dates read with the month's name: 1 ފެބުރުވަރީ 2021
+const BORN = { fmt: 'd mmmm yyyy', typeFmt: 'dd/mm/yyyy' }; // birth dates typed as 01/02/2021, shown as 1 ފެބުރުވަރީ 2021
 const ADDR = { cols: ['އެޑްރެސް', 'އަތޮޅު', 'ރަށް'], fieldTypes: ['short', 'short', 'short'] };
 // A parent's details; ids like tpl-m-name (mother), tpl-f-name (father), tpl-g-name (guardian) let the guardian copy them.
 const PARENT = who => [
@@ -1094,7 +1101,7 @@ const PARENT = who => [
   TQ('multi', 'ދާއިމީ އެޑްރެސް', { id: `tpl-${who}-home`, ...ADDR }),
   TQ('multi', 'މިހާރު ދިރިއުޅޭ އެޑްރެސް', { id: `tpl-${who}-now`, ...ADDR }),
   TQ('number', 'މޯބައިލް ފޯނު ނަންބަރު', { id: `tpl-${who}-phone`, half: true }),
-  TQ('date', 'އުފަން ތާރީޚު', { id: `tpl-${who}-dob`, half: true, fmt: BORN }),
+  TQ('date', 'އުފަން ތާރީޚު', { id: `tpl-${who}-dob`, half: true, ...BORN }),
   TQ('radio', 'އަދާކުރާ ވަޒީފާގެ މަޢުލޫމާތު', { id: `tpl-${who}-job`, options: ['ވަގުތީ', 'ދާއިމީ', 'އަމިއްލަ ވިޔަފާރި', 'ވަޒީފާ އަދާނުކުރޭ'], choiceCols: 4 }),
 ];
 // The guardian: the mother, the father (their details copied in, to check and complete) or someone else (typed in).
@@ -1121,7 +1128,7 @@ const TEMPLATES = [{
     TQ('short', 'ފުރިހަމަ ނަން (އިނގިރޭސިން)', { half: true, required: true, latin: true }),
     TQ('radio', 'ޖިންސު', { options: ['އަންހެން', 'ފިރިހެން'], choiceCols: 2, required: true }),
     TQ('short', 'އައިޑީ ކާޑު ނަންބަރު', { half: true, required: true, latin: true }),
-    TQ('date', 'އުފަން ތާރީޚް', { half: true, required: true, fmt: BORN }),
+    TQ('date', 'އުފަން ތާރީޚް', { half: true, required: true, ...BORN }),
     TQ('multi', 'ދާއިމީ އެޑްރެސް', { ...ADDR, required: true }),
     TQ('multi', 'މިހާރު ދިރިއުޅޭ އެޑްރެސް', { cols: ['އެޑްރެސް', 'މަގުގެ ނަން'], fieldTypes: ['short', 'short'], required: true }),
     TQ('multi', 'ދަރިވަރު ދިރިއުޅެނީ ދާއިމީ އެޑްރެހުގައި ނޫންނަމަ، މިހާރު ދިރިއުޅޭ ގޭގެ ވެރިފަރާތުގެ މަޢުލޫމާތު', { cols: ['ނަން', 'އެޑްރެސް', 'ފޯނު ނަންބަރު'], fieldTypes: ['short', 'short', 'number'] }),
@@ -1736,7 +1743,10 @@ app.addEventListener('input', e => {
   }
   if (e.target.matches('[data-field]') && e.target.tagName !== 'SELECT') onFieldEdit(e.target);
   // Typed dates and times: separators added as digits are typed. ponytail: caret jumps to the end on mid-field edits.
-  if (e.target.matches('.date-text')) e.target.value = mask(e.target.value, e.target.closest('.date-field').dataset.fmt);
+  if (e.target.matches('.date-text')) {
+    const field = e.target.closest('.date-field'); // a date shown in full (picked from the calendar) isn't retyped
+    if (!(field.dataset.typeFmt && parseDate(e.target.value, field.dataset.fmt))) e.target.value = mask(e.target.value, field.dataset.typeFmt || field.dataset.fmt);
+  }
   // Typing an "Other" answer picks the Other choice.
   if (e.target.matches('.other-text') && e.target.value) {
     const pick = e.target.closest('.choice')?.querySelector('input');
@@ -1866,8 +1876,8 @@ app.addEventListener('click', e => {
     case 'pick-date': {
       const field = btn.closest('.date-field');
       if (field.querySelector('.cal')) return field.querySelector('.cal').remove();
-      const t = parseDate(field.querySelector('.date-text').value, field.dataset.fmt) ?? new Date();
-      field.insertAdjacentHTML('beforeend', calHTML(t.getFullYear(), t.getMonth(), +field.dataset.week, parseDate(field.querySelector('.date-text').value, field.dataset.fmt)));
+      const t = boxDate(field) ?? new Date();
+      field.insertAdjacentHTML('beforeend', calHTML(t.getFullYear(), t.getMonth(), +field.dataset.week, boxDate(field)));
       return (field.querySelector('.cal .on') ?? field.querySelector('.cal-grid button')).focus();
     }
     case 'cal-nav': case 'cal-day': {
@@ -1875,11 +1885,11 @@ app.addEventListener('click', e => {
       if (btn.dataset.act === 'cal-day') {
         text.value = fmtDate(new Date(+cal.dataset.y, +cal.dataset.m, +btn.dataset.d), field.dataset.fmt);
         cal.remove();
-        text.focus();
+        (field.dataset.typeFmt ? field.querySelector('.date-btn') : text).focus(); // focusing the text would show the typing format
         return text.dispatchEvent(new Event('input', { bubbles: true })); // logic may depend on it
       }
       const t = new Date(+cal.dataset.y, +cal.dataset.m + +btn.dataset.step, 1);
-      cal.outerHTML = calHTML(t.getFullYear(), t.getMonth(), +field.dataset.week, parseDate(text.value, field.dataset.fmt));
+      cal.outerHTML = calHTML(t.getFullYear(), t.getMonth(), +field.dataset.week, boxDate(field));
       return field.querySelector(`[data-step="${btn.dataset.step}"]`).focus();
     }
     case 'pick-time': {
@@ -2274,6 +2284,8 @@ function readAnswer(q, wrap, logic = false) {
     table: () => [...wrap.querySelectorAll('tbody tr')]
       .map(tr => [...tr.querySelectorAll('input')].map(i => i.value.trim())).filter(r => r.some(Boolean)),
     file: () => wrap.querySelector('input').files[0] ?? '',
+    date: () => { const field = wrap.querySelector('.date-field'), d = field.dataset.typeFmt && parseDate(field.querySelector('.date-text').value.trim(), field.dataset.typeFmt);
+      return d ? fmtDate(d, field.dataset.fmt) : field.querySelector('.date-text').value.trim(); },
     sign: () => wrap.querySelector('input').files[0] ?? (wrap.querySelector('.sign-pad').dataset.drawn ? dataFile(wrap.querySelector('.sign-pad').toDataURL(), 'signature.png') : ''),
     multi: () => Object.fromEntries([...wrap.querySelectorAll('.mf')].map((el, k) => [q.cols[k], el.querySelector('.dd') ? el.querySelector('input:checked')?.value ?? '' : el.querySelector('input, textarea').value.trim()])),
   }[q.type]?.() ?? wrap.querySelector('input, textarea, select').value.trim();
@@ -2431,6 +2443,15 @@ function liveCheck(e, always) {
   const err = app.querySelector('.field-error');
   if (err && !app.querySelector('.fill [data-qid].invalid:not([hidden])')) err.hidden = true;
 }
+// Dates with a typing format: typed as dd/mm/yyyy, shown in full once left.
+app.addEventListener('focusin', e => {
+  const field = e.target.matches?.('.date-text') && e.target.closest('.date-field[data-type-fmt]'), d = field && parseDate(e.target.value, field.dataset.fmt);
+  if (d) e.target.value = fmtDate(d, field.dataset.typeFmt);
+}, true);
+app.addEventListener('focusout', e => {
+  const field = e.target.matches?.('.date-text') && e.target.closest('.date-field[data-type-fmt]'), d = field && parseDate(e.target.value, field.dataset.typeFmt);
+  if (d && !field.contains(e.relatedTarget)) e.target.value = fmtDate(d, field.dataset.fmt);
+}, true);
 app.addEventListener('input', e => liveCheck(e));
 app.addEventListener('change', e => liveCheck(e, true));
 app.addEventListener('focusout', e => { if (!e.target.closest?.('[data-qid]')?.contains(e.relatedTarget)) liveCheck(e, true); });

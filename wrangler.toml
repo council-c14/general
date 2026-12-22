@@ -9,6 +9,6 @@ database_id = "1fec2368-e465-46e7-8dee-39fc88389c72"
 
 [vars]
 # Google sign-in: the OAuth web client ID from Google Cloud Console (APIs & Services → Credentials).
-GOOGLE_CLIENT_ID = ""
+GOOGLE_CLIENT_ID = "321762462486-7fevj9b3c68db0qg4e6leci0aiqdk6ul.apps.googleusercontent.com"
 # Who may sign in to edit forms and use billing, comma separated. Respondents never sign in.
 ALLOWED_EMAILS = "maaungoodhoocouncil@gmail.com"

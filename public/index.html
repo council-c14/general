@@ -1090,7 +1090,7 @@ const ADDR = { cols: ['އެޑްރެސް', 'އަތޮޅު', 'ރަށް'], fieldType
 // A parent's details; ids like tpl-m-name (mother), tpl-f-name (father), tpl-g-name (guardian) let the guardian copy them.
 const PARENT = who => [
   TQ('short', 'ފުރިހަމަ ނަން', { id: `tpl-${who}-name`, half: true }),
-  TQ('short', 'އައިޑީ ކާޑު ނަންބަރު', { id: `tpl-${who}-idcard`, half: true }),
+  TQ('short', 'އައިޑީ ކާޑު ނަންބަރު', { id: `tpl-${who}-idcard`, half: true, latin: true }),
   TQ('multi', 'ދާއިމީ އެޑްރެސް', { id: `tpl-${who}-home`, ...ADDR }),
   TQ('multi', 'މިހާރު ދިރިއުޅޭ އެޑްރެސް', { id: `tpl-${who}-now`, ...ADDR }),
   TQ('number', 'މޯބައިލް ފޯނު ނަންބަރު', { id: `tpl-${who}-phone`, half: true }),
@@ -1113,14 +1113,14 @@ const TEMPLATES = [{
   lang: 'dv',
   title: 'މާއުނގޫދޫ ޕްރީސްކޫލަށް ދަރިވަރުން ވައްދަން އެދޭ ފޯމު',
   description: '',
-  // No "(optional)" marks, no Clear form button, and Back / Next / Submit on the left.
-  settings: { hideTags: true, noClear: true, navLeft: true },
+  // No "(optional)" marks, no Clear form button, Back / Next / Submit on the left, and Thaana typing.
+  settings: { hideTags: true, noClear: true, navLeft: true, thaanaKeys: true },
   questions: () => [
     TSEC('ކުއްޖާގެ މަޢުލޫމާތު', { newPage: false }),
     TQ('short', 'ފުރިހަމަ ނަން (ދިވެހިން) - އައި.ޑީ ކާޑުގައި ވާގޮތަށް', { half: true, required: true }),
-    TQ('short', 'ފުރިހަމަ ނަން (އިނގިރޭސިން)', { half: true, required: true }),
+    TQ('short', 'ފުރިހަމަ ނަން (އިނގިރޭސިން)', { half: true, required: true, latin: true }),
     TQ('radio', 'ޖިންސު', { options: ['އަންހެން', 'ފިރިހެން'], choiceCols: 2, required: true }),
-    TQ('short', 'އައިޑީ ކާޑު ނަންބަރު', { half: true, required: true }),
+    TQ('short', 'އައިޑީ ކާޑު ނަންބަރު', { half: true, required: true, latin: true }),
     TQ('date', 'އުފަން ތާރީޚް', { half: true, required: true, fmt: BORN }),
     TQ('multi', 'ދާއިމީ އެޑްރެސް', { ...ADDR, required: true }),
     TQ('multi', 'މިހާރު ދިރިއުޅޭ އެޑްރެސް', { cols: ['އެޑްރެސް', 'މަގުގެ ނަން'], fieldTypes: ['short', 'short'], required: true }),
@@ -1725,6 +1725,7 @@ app.addEventListener('input', e => {
     return app.querySelectorAll('.pal-sec').forEach(s => { s.hidden = !s.querySelector('.pal-tile:not([hidden])'); });
   }
   if (e.target.matches('input.num')) e.target.value = numOnly(e.target.value);
+  if (!e.isComposing && e.target.matches('[data-thaana]')) toThaana(e.target);
   if (e.target.closest('.fill')) applyLogic(e.target.closest('.fill'));
   if (e.target.matches('[data-setting]')) {
     const key = e.target.dataset.setting;
@@ -2236,6 +2237,7 @@ function renderFill(done = false, answers = null) {
       </div>
     </form>`, fillBar());
   showPage(app.querySelector('.fill'), 0);
+  markThaana(app.querySelector('.fill'));
   applyLogic(app.querySelector('.fill'));
 }
 
@@ -2295,6 +2297,33 @@ function condHolds(c, src, v) {
 }
 // Shows or hides each card with a condition. In form order, so a hidden source counts as unanswered.
 // Groups match all (and) or any (or) of their conditions; conditions on deleted fields are left out.
+// Thaana typing: on forms with the thaanaKeys setting, letters typed in text boxes become Thaana on the phonetic layout
+// (h ހ, a ަ, S ށ ...), whatever keyboard the respondent has. Questions with q.latin (an English name, an ID card number) keep
+// what is typed; numbers and dates are left alone. ponytail: needs no keyboard switch, but no way to type Latin in those boxes.
+const THAANA = {
+  q: 'ް', w: 'އ', e: 'ެ', r: 'ރ', t: 'ތ', y: 'ޔ', u: 'ު', i: 'ި', o: 'ޮ', p: 'ޕ', a: 'ަ', s: 'ސ', d: 'ދ', f: 'ފ', g: 'ގ', h: 'ހ', j: 'ޖ',
+  k: 'ކ', l: 'ލ', z: 'ޒ', x: '×', c: 'ޗ', v: 'ވ', b: 'ބ', n: 'ނ', m: 'މ',
+  Q: 'ޤ', W: 'ޢ', E: 'ޭ', R: 'ޜ', T: 'ޓ', Y: 'ޠ', U: 'ޫ', I: 'ީ', O: 'ޯ', P: '÷', A: 'ާ', S: 'ށ', D: 'ޑ', F: 'ﷲ', G: 'ޣ', H: 'ޙ',
+  J: 'ޛ', K: 'ޚ', L: 'ޅ', Z: 'ޡ', X: 'ޘ', C: 'ޝ', V: 'ޥ', B: 'ޞ', N: 'ޏ', M: 'ޟ', ',': '،', ';': '؛', '?': '؟',
+};
+function toThaana(el) {
+  const v = el.value.replace(/[A-Za-z,;?]/g, c => THAANA[c]);
+  if (v === el.value) return;
+  const at = el.selectionStart; // one character for one, so the caret stays put
+  el.value = v;
+  el.setSelectionRange(at, at);
+}
+function markThaana(form) {
+  if (!current.settings?.thaanaKeys) return;
+  current.questions.filter(q => !q.latin).forEach(q => form.querySelectorAll(`[data-qid="${q.id}"] :is(input[type=text]:not(.date-text):not(.num), textarea)`)
+    .forEach(el => Object.assign(el, { dir: 'rtl', lang: 'dv', spellcheck: false, autocapitalize: 'off' }).setAttribute('data-thaana', '')));
+}
+app.addEventListener('compositionend', e => { // phone keyboards that compose words: converted once the word is done
+  if (!e.target.matches?.('[data-thaana]')) return;
+  toThaana(e.target);
+  e.target.dispatchEvent(new Event('input', { bubbles: true }));
+});
+
 // Signature pad: drawing with a finger, pen or mouse; a drawn signature replaces a chosen photo.
 const clearPad = pad => { pad.getContext('2d').clearRect(0, 0, pad.width, pad.height); delete pad.dataset.drawn; };
 let pen = null;

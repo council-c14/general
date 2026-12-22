@@ -28,54 +28,27 @@ body{
   background:linear-gradient(170deg,#0f6b68 0%,var(--teal-800) 50%,var(--teal-900) 100%) fixed;
 }
 #app{flex:1;display:flex;flex-direction:column}
-/* Preschool form printout (Save as PDF): two A4 pages per response, laid out like the council's paper form. */
+/* Preschool form printout (Save as PDF): the council's paper form as each page, with the answers printed where they belong. */
 #print{display:none}
-@page{size:A4;margin:12mm 14mm}
+@page{size:A4;margin:0}
 @media print{
   html,body{background:#fff!important;display:block;min-height:0}
   body > :not(#print){display:none!important}
-  #print{display:block;font-family:Faruma,system-ui,sans-serif;font-size:10pt;color:#000;line-height:1.45;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #print{display:block}
 }
-#print .pp{position:relative;height:272mm;break-after:page;overflow:hidden}
+#print{font-family:Faruma,system-ui,sans-serif;font-size:10.5pt;color:#0b2a8c;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#print .pp{position:relative;width:210mm;height:297mm;overflow:hidden;break-after:page}
 #print .pp:last-child{break-after:auto}
-#print .bism{display:block;margin:0 auto;height:9mm}
-#print .phead{display:flex;align-items:center;justify-content:space-between;margin:1mm 0}
-#print .phead img{height:17mm;margin-inline-end:42%}
-#print .porg{font-size:10pt;line-height:1.8}
-#print h2{text-align:center;font-size:13pt;font-weight:400;margin:0 auto 2mm;text-decoration:underline;text-underline-offset:4px}
-#print h3{font-size:10pt;margin:2.2mm 0 .5mm}
-#print h4{font-size:10.5pt;margin:2mm 0 1mm;text-decoration:underline;text-underline-offset:4px}
-#print b{font-weight:400}
-#print .pr{display:flex;align-items:flex-end;gap:3mm;margin:.9mm 0;padding-inline-start:3mm}
-#print .pf{display:flex;align-items:flex-end;gap:2mm;flex:1;min-width:0}
-#print .pf b{white-space:nowrap}
-#print .pv{flex:1;min-width:18mm;border-bottom:1px dotted #000;min-height:5mm;padding:0 1mm;unicode-bidi:plaintext;white-space:nowrap;overflow:hidden}
-#print .para .pv{white-space:normal}
-#print .boxed .pv{border:1px solid #000;min-height:6.5mm;padding:.5mm 2mm}
-#print .en .pv{direction:ltr;text-align:left;font-family:"Times New Roman",serif}
-#print .para .pv{min-height:11mm}
-#print .bar{align-self:center;width:1px;height:5mm;background:#000;flex:none}
-#print .pboxes{justify-content:space-between;padding-inline:8mm}
-#print .pgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:1.5mm 3mm;padding-inline:3mm;margin:1mm 0}
-#print .pc{display:inline-flex;align-items:center;gap:2mm}
-#print .pb{display:inline-flex;align-items:center;justify-content:center;width:4mm;height:4mm;border:1px solid #000;font-family:system-ui,sans-serif;font-size:9pt}
-#print .pt{width:100%;border-collapse:collapse;margin:1mm 0 2mm}
-#print .pt th,#print .pt td{border:1px solid #000;padding:.8mm 2mm;text-align:start;height:6.5mm;font-weight:400}
-#print .pt th{background:#d0cece}
-#print .pt td.na{background:#767171}
-#print .pt td:not(:first-child){text-align:center;width:17%}
-#print .plist td:first-child,#print .plist th:first-child{width:6%;text-align:center}
-#print .plist td:last-child,#print .plist th:last-child{width:14%}
-#print .plist td:nth-child(2){text-align:start;width:auto}
-#print .decl{margin:1mm 3mm;line-height:1.75}
-#print .psign .pv{overflow:visible}
-#print .psign .pv img{height:10mm;max-width:100%;object-fit:contain;display:block;margin:-4mm auto 0}
-#print .pcut{border-top:1px dotted #000;margin:4mm 0 1mm;position:relative;height:0}
-#print .pcut{font-size:0}
-#print .pcut::before{content:"✂";font-size:12pt;position:absolute;left:-1mm;top:-3.4mm;background:#fff;padding-inline-end:1mm}
-#print .pslip{position:relative;border:1px solid #000;padding:2mm 3mm;display:grid;gap:2.5mm}
-#print .pslip span{position:absolute;left:30mm;top:10mm}
-#print .pfoot{position:absolute;bottom:0;left:0;font-size:9pt;color:#555}
+#print .pp > img{position:absolute;inset:0;width:100%;height:100%}
+#print .ov{position:absolute;height:6mm;line-height:6mm;padding:0 2mm;text-align:right;white-space:nowrap;overflow:hidden;unicode-bidi:plaintext;direction:rtl}
+#print .ov.c{text-align:center;padding:0}
+#print .ov.en{direction:ltr;text-align:left;font-family:"Times New Roman",serif;font-size:11pt}
+#print .ov.date{background:#fff;text-align:center;direction:ltr}
+#print .ov.para{height:10.2mm;white-space:normal;line-height:5.08mm}
+#print .ov.sig{overflow:visible}
+#print .ov img{height:10mm;max-width:100%;object-fit:contain;position:absolute;bottom:0;left:50%;transform:translateX(-50%)}
+#print .ok{position:absolute;width:3.8mm;height:3.8mm;line-height:3.8mm;text-align:center;font:700 11pt system-ui,sans-serif}
+#print .ring{position:absolute;border:1.5px solid #0b2a8c;border-radius:50%}
 input,textarea,select{font:inherit;color:inherit}
 h1{font-size:24px;margin:0}
 
@@ -2897,76 +2870,68 @@ app.addEventListener('change', e => {
 // the browser's print dialog saves them as a PDF. Answers are found by the template's question ids, or by their
 // wording, so forms made before a rename still fill in. ponytail: one layout, for this template only.
 const isPreschool = f => f.questions.some(q => q.id === 'tpl-g-who');
-const PS_DECL = 'މި ފޯމުގައި އަޅުގަނޑު ދީފައި އެވަނީ ތެދު މަޢުލޫމާތެވެ. އަދި ދަރިވަރު ސްކޫލަށް ވެއްދުމާއި ބެހޭގޮތުން ދީފައިވާ މަޢުލޫމާތަކީ ތެދު މަޢުލޫމާތުކަން ސާބިތުކުރުމަށްޓަކައި އިތުރަށް ހުށަހަޅަން އެދިއްޖެ ހިނދެއްގައި ހުށައަޅަން ޖެހޭނެކަމަށް އަޅުގަނޑު ޤަބޫލުކުރަމެވެ.'; // as on the paper form
+// Positions are pixels on the paper form at 220 dpi (measured from its PDF), turned into mm on the page.
+const MM = 25.4 / 220, mm = px => `${(px * MM).toFixed(1)}mm`;
 function preschoolHTML(f, r) {
   const qs = f.questions.filter(isQuestion), A = q => q ? r.answers[q.id] : '';
   const byId = id => qs.find(q => q.id === id);
   const find = (test, child = false) => qs.find(q => (!child || !q.id.startsWith('tpl-')) && test(plain(q.text).trim()));
-  const val = v => esc(show(v ?? ''));
-  const fld = (label, v, cls = '') => `<span class="pf ${cls}"><b>${label}</b><span class="pv">${val(v)}</span></span>`;
-  const box = (label, on) => `<span class="pc"><span class="pb">${on ? '✓' : ''}</span>${esc(label)}</span>`;
-  const boxes = (labels, q, v) => `<div class="pr pboxes">${labels.map((l, j) => box(l, q && optIndex(q, v) === j)).join('')}</div>`;
-  const person = (n, title, who, extra = '') => {
-    const P = k => A(byId(`tpl-${who}-${k}`));
-    return `<h3>${n}- ${title}؛</h3>
-      <div class="pr">${fld('(ހ) ފުރިހަމަ ނަން:', P('name'))}<i class="bar"></i>${fld('(ށ) އައި.ޑީ ކާޑު ނަންބަރު:', P('idcard'))}</div>
-      <div class="pr">${fld('(ނ) ދާއިމީ އެޑްރެސް (އަތޮޅާއި ރަށާއެކު):', P('home'))}</div>
-      <div class="pr">${fld('(ރ) މިހާރު އުޅޭ އެޑްރެސް (އަތޮޅާއި ރަށާއެކު):', P('now'))}</div>
-      <div class="pr">${fld('(ބ) ގުޅޭނެ ފޯނު ނަންބަރު:', P('phone'))}<i class="bar"></i>${fld('(ޅ) އުފަން ތާރީޚް:', P('dob'))}</div>
-      <div class="pr"><b>(ކ) އަދާކުރާ ވަޒީފާގެ މައުލޫމާތު:</b></div>${boxes(['ވަގުތީ', 'ދާއިމީ', 'އަމިއްލަ މަސައްކަތް', 'ވަޒީފާ އަދާނުކުރޭ'], byId(`tpl-${who}-job`), P('job'))}${extra}`;
+  // An answer on the dotted line from x1 to x2 at y (the text sits just above the dots).
+  const at = (x1, x2, y, v, cls = '') => blank(v ?? '') ? '' : `<span class="ov ${cls}" style="left:${mm(x1)};width:${mm(x2 - x1)};top:calc(${mm(y)} - 4.5mm)">${typeof v === 'string' && v.startsWith('<') ? v : esc(show(v))}</span>`;
+  const tick = (x, y, on = true) => on ? `<span class="ok" style="left:${mm(x)};top:${mm(y)}">✓</span>` : ''; // x, y: the box's top left
+  const ring = (x1, x2, y1, y2) => `<span class="ring" style="left:${mm(x1)};width:${mm(x2 - x1)};top:${mm(y1)};height:${mm(y2 - y1)}"></span>`;
+  const dmy = (v, fmt) => { const d = v && parseDate(v, fmt || DEF_FMT.date); return d ? fmtDate(d, 'dd/mm/yyyy') : v; };
+  const dateOf = q => dmy(A(q), q?.fmt);
+  const person = (who, [name, home, now, phone], dob, boxes) => {
+    const P = k => A(byId(`tpl-${who}-${k}`)), job = byId(`tpl-${who}-job`);
+    return at(942, 1408, name, P('name')) + at(166, 495, name, P('idcard'), 'c') + at(659, 1193, home, P('home')) + at(611, 1146, now, P('now'))
+      + at(1077, 1337, phone, P('phone'), 'c') + at(dob[0], dob[1], phone, dateOf(byId(`tpl-${who}-dob`)), 'c')
+      + boxes.map((x, j) => tick(x, boxes.y, job && optIndex(job, P('job')) === j)).join('');
   };
-  const who = A(byId('tpl-g-who')), whoQ = byId('tpl-g-who');
-  const relation = optIndex(whoQ, who) === 2 ? A(find(t => t.includes('ގުޅުން'))) : who;
-  const home = A(find(t => t === 'ދާއިމީ އެޑްރެސް', true)), now = A(find(t => t === 'މިހާރު ދިރިއުޅޭ އެޑްރެސް', true));
+  const jobBoxes = (xs, y) => Object.assign(xs, { y });
+  // Page 1: the child, father, mother and guardian.
+  const gender = A(find(t => t === 'ޖިންސު')), gq = find(t => t === 'ޖިންސު');
+  const marital = find(t => t.includes('ކައިވެނީގެ'));
   const owner = Object.values(A(find(t => t.includes('ވެރިފަރާތުގެ'))) || {});
+  const whoQ = byId('tpl-g-who'), who = A(whoQ);
+  const relation = optIndex(whoQ, who) === 2 ? A(find(t => t.includes('ގުޅުން'))) : who;
+  const page1 = at(722, 1075, 494, A(find(t => t.includes('(ދިވެހިން)'))))
+    + at(155, 555, 494, A(find(t => t.includes('(އިނގިރޭސިން)'))), 'en')
+    + (optIndex(gq, gender) === 0 ? ring(1390, 1488, 516, 566) : optIndex(gq, gender) === 1 ? ring(1268, 1378, 516, 566) : '')
+    + at(710, 941, 545, A(find(t => t.includes('ކާޑު ނަންބަރު'), true)), 'c')
+    + at(171, 387, 548, dateOf(find(t => t.startsWith('އުފަން ތާރީޚ'), true)), 'date')
+    + at(564, 1197, 605, A(find(t => t === 'ދާއިމީ އެޑްރެސް', true)))
+    + at(664, 1039, 666, A(find(t => t === 'މިހާރު ދިރިއުޅޭ އެޑްރެސް', true)))
+    + at(924, 1207, 786, owner[0]) + at(576, 783, 786, owner[1]) + at(166, 388, 786, owner[2], 'c')
+    + [1413, 1025, 725].map((x, j) => tick(x, 884, marital && optIndex(marital, A(marital)) === j)).join('')
+    + person('f', [1076, 1137, 1197, 1258], [204, 464], jobBoxes([1404, 1063, 667, 257], 1349))
+    + person('m', [1548, 1608, 1668, 1729], [174, 434], jobBoxes([1413, 1071, 663, 253], 1827))
+    + person('g', [2019, 2079, 2140, 2200], [174, 434], jobBoxes([1412, 1070, 662, 252], 2298))
+    + at(1039, 1346, 2381, relation);
+  // Page 2: vaccines, health, notes, declaration and the papers handed in.
+  const DOSE_X = [[975, 1260], [688, 975], [402, 688], [117, 402]];
+  const vaccines = [t => t.includes('ބީ.ސީ.ޖީ'), t => t.includes('ޑީ.ޕީ.ޓީ'), t => t.includes('ޕޯލި'), t => t.includes('ހެޕަޓައިޓިސް'), t => t.includes('ލްސް'), t => t.includes('އެމް.އެމް.އާރ')]
+    .map((test, i) => {
+      const q = find(test), v = A(q), y = [218, 282, 345, 408, 471, 535][i] + 44;
+      const doses = v && typeof v === 'object' ? Object.values(v).map((d, k) => dmy(d, fieldFmt(q, k))) : [dmy(v, q?.fmt)];
+      return doses.map((d, k) => DOSE_X[k] ? at(DOSE_X[k][0], DOSE_X[k][1], y, d, 'c') : '').join('');
+    }).join('');
   const health = byId('tpl-health'), sick = [A(health) || []].flat();
-  const vaccine = (label, test, n, i) => {
-    const q = find(test), v = A(q), doses = v && typeof v === 'object' ? Object.values(v) : [v];
-    return `<tr><td>${i}. ${label}</td>${[0, 1, 2, 3].map(k => k < n ? `<td>${val(doses[k])}</td>` : '<td class="na"></td>').join('')}</tr>`;
-  };
-  const sign = A(qs.find(q => q.type === 'sign'));
-  const at = new Date(r.at), day = `${pad(at.getDate())}/${pad(at.getMonth() + 1)}/${at.getFullYear()}`;
-  const head = (n, body) => `<section class="pp">${body}<div class="pfoot">ސަފްޙާ 2 ގެ ${n}</div></section>`;
-  return head(1, `
-    <img class="bism" src="bismillah.png" alt="">
-    <div class="phead"><div class="porg">މިލަދުންމަޑުލު އުތުރުބުރީ މާއުނގޫދޫ ކައުންސިލްގެ އިދާރާ<br>ށ. މާއުނގޫދޫ، ދިވެހިރާއްޖެ</div><img src="emblem.png" alt=""></div>
-    <h2>${esc(plain(f.title) || 'މާއުނގޫދޫ ޕްރީސްކޫލަށް ދަރިވަރުން ވައްދަން އެދޭ ފޯމު')}</h2>
-    <h3>1- ކުއްޖާގެ މައުލޫމާތު؛</h3>
-    <div class="pr">${fld('(ހ) ފުރިހަމަ ނަން އައިޑީ ކާޑުގައި ވާގޮތަށް (ދިވެހިން):', A(find(t => t.includes('(ދިވެހިން)'))), 'boxed')}
-      ${fld('(އިނގިރޭސިން):', A(find(t => t.includes('(އިނގިރޭސިން)'))), 'boxed en')}</div>
-    <div class="pr">${fld('(ށ) ޖިންސް:', A(find(t => t === 'ޖިންސު')))}<i class="bar"></i>${fld('(ނ) އައި.ޑީ ކާޑު ނަންބަރު:', A(find(t => t.includes('ކާޑު ނަންބަރު'), true)))}<i class="bar"></i>${fld('(ރ) އުފަން ތާރީޚް (މީލާދީ):', A(find(t => t.startsWith('އުފަން ތާރީޚ'), true)))}</div>
-    <div class="pr">${fld('(ބ) ދާއިމީ އެޑްރެސް (އަތޮޅާއި ރަށާއެކު):', home)}</div>
-    <div class="pr">${fld('(ޅ) މިހާރު ދިރިއުޅޭ އެޑްރެސް (ގޭގެ ނަމާއި މަގުގެ ނަން):', now)}</div>
-    <div class="pr"><b>ދަރިވަރު ދިރިއުޅެމުން އަންނަނީ ދާއިމީ އެޑްރެހުގައި ނޫންނަމަ މިހާރު ދިރިއުޅޭ ގޭގެ ވެރިފަރާތުގެ މައުލޫމާތު؛</b></div>
-    <div class="pr">${fld('(ކ) މިހާރު އުޅޭ ގޭގެ ވެރިފަރާތުގެ ނަން:', owner[0])}${fld('އެޑްރެސް:', owner[1])}${fld('ފޯނު ނަންބަރު:', owner[2])}</div>
-    <div class="pr"><b>(ވ) މައިންބަފައިންގެ ކައިވެނީގެ ގުޅުން؛</b></div>${boxes(['އިނދެގެން', 'ވަރިކޮށްފައި', 'ހުވަފަތްވެފައި'], find(t => t.includes('ކައިވެނީގެ')), A(find(t => t.includes('ކައިވެނީގެ'))))}
-    ${person(2, 'ބައްޕަގެ މައުލޫމާތު', 'f')}
-    ${person(3, 'މަންމަގެ މައުލޫމާތު', 'm')}
-    ${person(4, 'ބެލެނިވެރިޔާގެ މައުލޫމާތު', 'g', `<div class="pr">${fld('(އ) ކުއްޖާއާ ހުރި ގުޅުން:', relation)}</div>`)}`)
-  + head(2, `
-    <h3>5- ކުއްޖާއަށް ދޭންޖެހޭ ވެކްސިން ދިން ތާރީޙް؛</h3>
-    <table class="pt"><tr><th>ވެކްސިން</th><th>ފުރަތަމަ ޑޯސް</th><th>ދެވަނަ ޑޯސް</th><th>ތިންވަނަ ޑޯސް</th><th>ހަތަރުވަނަ ޑޯސް</th></tr>
-      ${vaccine('ބީ.ސީ.ޖީ. ވެކްސިން', t => t.includes('ބީ.ސީ.ޖީ'), 1, 1)}${vaccine('ޑީ.ޕީ.ޓީ. ވެކްސިން', t => t.includes('ޑީ.ޕީ.ޓީ'), 3, 2)}${vaccine('ޕޯލިޔޯ ވެކްސިން', t => t.includes('ޕޯލި'), 4, 3)}
-      ${vaccine('ހެޕަޓައިޓިސް ބީ. ވެކްސިން', t => t.includes('ހެޕަޓައިޓިސް'), 1, 4)}${vaccine('މީސަލްސް ވެކްސިން', t => t.includes('ލްސް'), 1, 5)}${vaccine('އެމް.އެމް.އާރު. ވެކްސިން', t => t.includes('އެމް.އެމް.އާރ'), 1, 6)}</table>
-    <h3>6- ތިރީގައިވާ އެއްވެސް ހާލަތެއް (ސިއްޙީ އަދި/ނުވަތަ ނަފްސާނީ) ދަރިވަރަށް ދިމާވެފައިވާނަމަ ރަނގަޅު ފާހަގަ ޖައްސަވާ؛</h3>
-    <div class="pgrid">${(health?.options ?? []).map(o => box(o, sick.includes(o))).join('')}</div>
-    <div class="pr">${fld('އެހެނިހެން:', sick.filter(x => !health?.options.includes(x)).join('، '))}</div>
-    <div class="pr"><b>މިއިން އެއްވެސް ހާލަތެއް ދިމާވެފައިވާނަމަ އެކަމުގެ ތަފްސީލު؛</b></div>
-    <div class="pr">${fld('', A(find(t => t.includes('ތަފްސީލު'))), 'para')}</div>
-    <h3>7- ދަރިވަރު އުނގެނުމާއި އެހެނިހެން ހަރަކާތްތަކުގައި ބައިވެރިވުމުގައި އެއްވެސް ކަހަލަ ދައްޗެއްވާނަމަ، އެކަން ބަޔާންކުރާށެވެ.</h3>
-    <div class="pr">${fld('', A(find(t => t.includes('ދަތިތަކެއްވާނަމަ'))), 'para')}</div>
-    <h3>8- ބެލެނިވެރިޔާގެ އިޤުރާރު؛</h3>
-    <div class="pr">${fld('ދަރިވަރު ވައްދަން އެދޭ ގްރޭޑް:', A(find(t => t.includes('ގްރޭޑް'))))}</div>
-    <p class="decl">${PS_DECL}</p>
-    <div class="pr psign">${fld('ބެލެނިވެރިޔާގެ ނަން:', A(find(t => t === 'ބެލެނިވެރިޔާގެ ނަން')))}
-      <span class="pf"><b>ސޮއި:</b><span class="pv">${safeSrc(sign?.url) ? `<img src="${esc(sign.url)}" alt="">` : ''}</span></span>${fld('ތާރީޙް:', day)}</div>
-    <h3>9- ފޯމާއެކު ހުށައަޅަންޖެހޭ ތަކެތި؛</h3>
-    <table class="pt plist"><tr><th>#</th><th>ހުށައަޅަންޖެހޭ ތަކެތި</th><th>ހިމެނިފައި (✓)</th></tr>
-      ${['* ކުއްޖާގެ އައިޑެންޓިޓީ ކާޑުގެ ކޮޕީ / އުފަންދުވަހުގެ ސެޓްފިކެޓުގެ ކޮޕީ', 'ބެލެނިވެރިޔާގެ އައި.ޑީ. ކާޑު ކޮޕީ', 'ވެކްސިން ދެވިފައިވާ ގޮތް އަންގައިދޭ ވެކްސިން ކާޑުގެ ކޮޕީ'].map((l, i) =>
-        `<tr><td>${i + 1}</td><td>${l}</td><td>${has(A(qs.filter(q => q.type === 'file')[i])) ? '✓' : ''}</td></tr>`).join('')}</table>
-    <div class="pcut">✂</div>
-    <h4>ބެލެނިވެރިޔާއަށް ޙަވާލުކުރެވޭ ސްލިޕް</h4>
-    <div class="pslip"><b>ފޯމު ބަލައިގަތް މުވައްޒަފުގެ ނަން:</b><b>ސޮއި:</b><b>މަޤާމް:</b><b>ތާރީޙް:</b><span>ތައްގަނޑު</span></div>`);
+  const HEALTH = [[1480, 705], [1246, 703], [850, 701], [586, 703], [336, 701], [1435, 765], [1156, 763], [801, 761], [561, 764], [225, 761], [1462, 824], [1163, 822], [779, 823], [438, 824]];
+  const para = (y, v) => blank(v ?? '') ? '' : `<span class="ov para" style="left:${mm(156)};width:${mm(1450)};top:calc(${mm(y)} - 3.8mm)">${esc(show(v))}</span>`; // two dotted lines
+  const sign = A(qs.find(q => q.type === 'sign')), when = new Date(r.at);
+  const files = qs.filter(q => q.type === 'file');
+  const page2 = vaccines
+    + (health?.options ?? []).map((o, j) => HEALTH[j] ? tick(HEALTH[j][0], HEALTH[j][1], sick.includes(o)) : '').join('')
+    + at(990, 1496, 907, sick.filter(x => !health?.options.includes(x)).join('، '))
+    + para(1023, A(find(t => t.includes('ތަފްސީލު'))))
+    + para(1171, A(find(t => t.includes('ދަތިތަކެއްވާނަމަ'))))
+    + at(1068, 1299, 1324, A(find(t => t.includes('ގްރޭޑް'))), 'c')
+    + at(939, 1399, 1530, A(find(t => t === 'ބެލެނިވެރިޔާގެ ނަން')))
+    + (safeSrc(sign?.url) ? at(549, 803, 1530, `<img src="${esc(sign.url)}" alt="">`, 'c sig') : '')
+    + at(165, 390, 1532, fmtDate(when, 'dd/mm/yyyy'), 'date')
+    + [1769, 1832, 1895].map((y, i) => tick(208, y + 14, has(A(files[i])))).join('');
+  return `<section class="pp"><img src="preschool-form-1.png" alt="">${page1}</section><section class="pp"><img src="preschool-form-2.png" alt="">${page2}</section>`;
 }
 // Fills the print area, waits for its images and fonts, and opens the print dialog (Save as PDF).
 async function printPreschool(f, list) {

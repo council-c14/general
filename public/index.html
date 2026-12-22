@@ -28,6 +28,54 @@ body{
   background:linear-gradient(170deg,#0f6b68 0%,var(--teal-800) 50%,var(--teal-900) 100%) fixed;
 }
 #app{flex:1;display:flex;flex-direction:column}
+/* Preschool form printout (Save as PDF): two A4 pages per response, laid out like the council's paper form. */
+#print{display:none}
+@page{size:A4;margin:12mm 14mm}
+@media print{
+  html,body{background:#fff!important;display:block;min-height:0}
+  body > :not(#print){display:none!important}
+  #print{display:block;font-family:Faruma,system-ui,sans-serif;font-size:10pt;color:#000;line-height:1.45;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+#print .pp{position:relative;height:272mm;break-after:page;overflow:hidden}
+#print .pp:last-child{break-after:auto}
+#print .bism{display:block;margin:0 auto;height:9mm}
+#print .phead{display:flex;align-items:center;justify-content:space-between;margin:1mm 0}
+#print .phead img{height:17mm;margin-inline-end:42%}
+#print .porg{font-size:10pt;line-height:1.8}
+#print h2{text-align:center;font-size:13pt;font-weight:400;margin:0 auto 2mm;text-decoration:underline;text-underline-offset:4px}
+#print h3{font-size:10pt;margin:2.2mm 0 .5mm}
+#print h4{font-size:10.5pt;margin:2mm 0 1mm;text-decoration:underline;text-underline-offset:4px}
+#print b{font-weight:400}
+#print .pr{display:flex;align-items:flex-end;gap:3mm;margin:.9mm 0;padding-inline-start:3mm}
+#print .pf{display:flex;align-items:flex-end;gap:2mm;flex:1;min-width:0}
+#print .pf b{white-space:nowrap}
+#print .pv{flex:1;min-width:18mm;border-bottom:1px dotted #000;min-height:5mm;padding:0 1mm;unicode-bidi:plaintext;white-space:nowrap;overflow:hidden}
+#print .para .pv{white-space:normal}
+#print .boxed .pv{border:1px solid #000;min-height:6.5mm;padding:.5mm 2mm}
+#print .en .pv{direction:ltr;text-align:left;font-family:"Times New Roman",serif}
+#print .para .pv{min-height:11mm}
+#print .bar{align-self:center;width:1px;height:5mm;background:#000;flex:none}
+#print .pboxes{justify-content:space-between;padding-inline:8mm}
+#print .pgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:1.5mm 3mm;padding-inline:3mm;margin:1mm 0}
+#print .pc{display:inline-flex;align-items:center;gap:2mm}
+#print .pb{display:inline-flex;align-items:center;justify-content:center;width:4mm;height:4mm;border:1px solid #000;font-family:system-ui,sans-serif;font-size:9pt}
+#print .pt{width:100%;border-collapse:collapse;margin:1mm 0 2mm}
+#print .pt th,#print .pt td{border:1px solid #000;padding:.8mm 2mm;text-align:start;height:6.5mm;font-weight:400}
+#print .pt th{background:#d0cece}
+#print .pt td.na{background:#767171}
+#print .pt td:not(:first-child){text-align:center;width:17%}
+#print .plist td:first-child,#print .plist th:first-child{width:6%;text-align:center}
+#print .plist td:last-child,#print .plist th:last-child{width:14%}
+#print .plist td:nth-child(2){text-align:start;width:auto}
+#print .decl{margin:1mm 3mm;line-height:1.75}
+#print .psign .pv{overflow:visible}
+#print .psign .pv img{height:10mm;max-width:100%;object-fit:contain;display:block;margin:-4mm auto 0}
+#print .pcut{border-top:1px dotted #000;margin:4mm 0 1mm;position:relative;height:0}
+#print .pcut{font-size:0}
+#print .pcut::before{content:"✂";font-size:12pt;position:absolute;left:-1mm;top:-3.4mm;background:#fff;padding-inline-end:1mm}
+#print .pslip{position:relative;border:1px solid #000;padding:2mm 3mm;display:grid;gap:2.5mm}
+#print .pslip span{position:absolute;left:30mm;top:10mm}
+#print .pfoot{position:absolute;bottom:0;left:0;font-size:9pt;color:#555}
 input,textarea,select{font:inherit;color:inherit}
 h1{font-size:24px;margin:0}
 
@@ -1248,6 +1296,7 @@ async function renderEditor(tab) {
           <summary class="icon-btn" title="More" aria-label="More">${ICONS.more}</summary>
           <div class="menu">
             <button data-act="csv">${ICONS.download}Download responses (CSV)</button>
+            ${isPreschool(f) ? `<button data-act="pdf">${ICONS.pdf}Download responses (PDF)</button>` : ''}
             <button data-act="del-form" data-id="${f.id}">${ICONS.del}Delete form</button>
           </div>
         </details>
@@ -1438,6 +1487,7 @@ function settingsHTML() {
 
 const barTitle = f => plain(f.title) || plain(f.titleDv) || untitled(f);
 const ICONS = {
+  pdf: svg('M8 16h8v-2H8v2Zm0-4h8v-2H8v2Zm-2 10q-.825 0-1.413-.588T4 20V4q0-.825.588-1.413T6 2h8l6 6v12q0 .825-.588 1.413T18 22H6Zm7-13V4H6v16h12V9h-5Z'),
   font: svg('M9.93 13.5h4.14L12 7.98 9.93 13.5zM20 2H4c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-4.05 16.5l-1.14-3H9.17l-1.12 3H5.96l5.11-13h1.86l5.11 13h-2.09z'),
   check: svg('M9.55 18l-5.7-5.7 1.425-1.425L9.55 15.15l9.175-9.175L20.15 7.4z'),
   justify: svg('M3 21v-2h18v2H3Zm0-4v-2h18v2H3Zm0-4v-2h18v2H3Zm0-4V7h18v2H3Zm0-4V3h18v2H3Z'),
@@ -1977,6 +2027,7 @@ app.addEventListener('click', e => {
       document.getElementById('accepting').checked = current.accepting !== false;
       return publishDialog.showModal();
     case 'csv': return downloadCSV();
+    case 'pdf': return downloadPDF();
     case 'again': return renderFill();
   }
 });
@@ -2687,6 +2738,7 @@ function respHTML() {
       <div class="resp-top">
         <h2>${plural(list.length, 'response')}</h2>
         ${list.length ? btn('csv', 'Download responses (CSV)', ICONS.download) : ''}
+        ${list.length && isPreschool(f) ? btn('pdf', 'Download responses (PDF)', ICONS.pdf) : ''}
       </div>
       <label class="switch">Accepting responses <input type="checkbox" data-setting="accepting" ${current.accepting !== false ? 'checked' : ''}></label>
       <nav class="resp-tabs">${tab('summary', 'Summary')}${tab('question', 'Question')}${tab('individual', 'Individual')}</nav>
@@ -2798,7 +2850,7 @@ function individualView(f, qs, list) {
       <button class="icon-btn" data-act="resp-prev" aria-label="Previous response" ${resp.i ? '' : 'disabled'}>${PREV}</button>
       <span class="of">${resp.i + 1} of ${list.length}</span>
       <button class="icon-btn" data-act="resp-next" aria-label="Next response" ${resp.i < list.length - 1 ? '' : 'disabled'}>${NEXT}</button>
-      <span class="sp">${btn('resp-del', 'Delete response', ICONS.del)}</span>
+      <span class="sp">${isPreschool(f) ? btn('resp-pdf', 'Download as PDF', ICONS.pdf) : ''}${btn('resp-del', 'Delete response', ICONS.del)}</span>
     </div>
     <p class="meta ind-meta">Submitted ${esc(new Date(r.at).toLocaleString())}${g ? ` · Score ${g.score} / ${g.total}` : ''}</p>
   </section>
@@ -2820,6 +2872,7 @@ app.addEventListener('click', e => {
   if (b.dataset.act === 'resp-prev') resp[key]--;
   if (b.dataset.act === 'resp-next') resp[key]++;
   if (b.dataset.act === 'resp-del') return deleteResponse();
+  if (b.dataset.act === 'resp-pdf') return printPreschool(current, [resp.list[resp.i]]);
   rerenderResponses();
 });
 async function deleteResponse() {
@@ -2837,6 +2890,100 @@ app.addEventListener('change', e => {
   if (e.target.matches('[data-act=resp-fq]')) { resp.fq = e.target.value; resp.fv = 0; rerenderResponses(); }
   if (e.target.matches('[data-act=resp-fv]')) { resp.fv = +e.target.value; rerenderResponses(); }
 });
+
+/* ---------- preschool form as PDF ---------- */
+
+// Responses to forms made from the preschool template print on the council's paper form (two A4 pages each);
+// the browser's print dialog saves them as a PDF. Answers are found by the template's question ids, or by their
+// wording, so forms made before a rename still fill in. ponytail: one layout, for this template only.
+const isPreschool = f => f.questions.some(q => q.id === 'tpl-g-who');
+const PS_DECL = 'މި ފޯމުގައި އަޅުގަނޑު ދީފައިވާ ހުރިހާ މަޢުލޫމާތަކީ ތެދު މަޢުލޫމާތެވެ. އަދި ދަރިވަރު ސްކޫލަށް ވެއްދުމާ ގުޅޭގޮތުން ދީފައިވާ މަޢުލޫމާތަކީ ތެދު މަޢުލޫމާތުކަން ސާބިތުކުރުމަށްޓަކައި އިތުރަށް ހުށަހަޅަން އެދިއްޖެ ހިނދެއްގައި ހުށަހަޅަން ޖެހޭނެކަމަށް އަޅުގަނޑު ޤަބޫލުކުރަމެވެ.';
+function preschoolHTML(f, r) {
+  const qs = f.questions.filter(isQuestion), A = q => q ? r.answers[q.id] : '';
+  const byId = id => qs.find(q => q.id === id);
+  const find = (test, child = false) => qs.find(q => (!child || !q.id.startsWith('tpl-')) && test(plain(q.text).trim()));
+  const val = v => esc(show(v ?? ''));
+  const fld = (label, v, cls = '') => `<span class="pf ${cls}"><b>${label}</b><span class="pv">${val(v)}</span></span>`;
+  const box = (label, on) => `<span class="pc"><span class="pb">${on ? '✓' : ''}</span>${esc(label)}</span>`;
+  const boxes = (labels, q, v) => `<div class="pr pboxes">${labels.map((l, j) => box(l, q && optIndex(q, v) === j)).join('')}</div>`;
+  const person = (n, title, who, extra = '') => {
+    const P = k => A(byId(`tpl-${who}-${k}`));
+    return `<h3>${n}- ${title}؛</h3>
+      <div class="pr">${fld('(ހ) ފުރިހަމަ ނަން:', P('name'))}<i class="bar"></i>${fld('(ށ) އައި.ޑީ ކާޑު ނަންބަރު:', P('idcard'))}</div>
+      <div class="pr">${fld('(ނ) ދާއިމީ އެޑްރެސް (އަތޮޅާއި ރަށާއެކު):', P('home'))}</div>
+      <div class="pr">${fld('(ރ) މިހާރު އުޅޭ އެޑްރެސް (އަތޮޅާއި ރަށާއެކު):', P('now'))}</div>
+      <div class="pr">${fld('(ބ) ގުޅޭނެ ފޯނު ނަންބަރު:', P('phone'))}<i class="bar"></i>${fld('(ޅ) އުފަން ތާރީޚް:', P('dob'))}</div>
+      <div class="pr"><b>(ކ) އަދާކުރާ ވަޒީފާގެ މައުލޫމާތު:</b></div>${boxes(['ވަގުތީ', 'ދާއިމީ', 'އަމިއްލަ މަސައްކަތް', 'ވަޒީފާ އަދާނުކުރޭ'], byId(`tpl-${who}-job`), P('job'))}${extra}`;
+  };
+  const who = A(byId('tpl-g-who')), whoQ = byId('tpl-g-who');
+  const relation = optIndex(whoQ, who) === 2 ? A(find(t => t.includes('ގުޅުން'))) : who;
+  const home = A(find(t => t === 'ދާއިމީ އެޑްރެސް', true)), now = A(find(t => t === 'މިހާރު ދިރިއުޅޭ އެޑްރެސް', true));
+  const owner = Object.values(A(find(t => t.includes('ވެރިފަރާތުގެ'))) || {});
+  const health = byId('tpl-health'), sick = [A(health) || []].flat();
+  const vaccine = (label, test, n, i) => {
+    const q = find(test), v = A(q), doses = v && typeof v === 'object' ? Object.values(v) : [v];
+    return `<tr><td>${i}. ${label}</td>${[0, 1, 2, 3].map(k => k < n ? `<td>${val(doses[k])}</td>` : '<td class="na"></td>').join('')}</tr>`;
+  };
+  const sign = A(qs.find(q => q.type === 'sign'));
+  const at = new Date(r.at), day = `${pad(at.getDate())}/${pad(at.getMonth() + 1)}/${at.getFullYear()}`;
+  const head = (n, body) => `<section class="pp">${body}<div class="pfoot">ސަފްޙާ 2 ގެ ${n}</div></section>`;
+  return head(1, `
+    <img class="bism" src="bismillah.png" alt="">
+    <div class="phead"><div class="porg">މިލަދުންމަޑުލު އުތުރުބުރީ މާއުނގޫދޫ ކައުންސިލްގެ އިދާރާ<br>ށ. މާއުނގޫދޫ، ދިވެހިރާއްޖެ</div><img src="emblem.png" alt=""></div>
+    <h2>${esc(plain(f.title) || 'މާއުނގޫދޫ ޕްރީސްކޫލަށް ދަރިވަރުން ވައްދަން އެދޭ ފޯމު')}</h2>
+    <h3>1- ކުއްޖާގެ މައުލޫމާތު؛</h3>
+    <div class="pr">${fld('(ހ) ފުރިހަމަ ނަން އައިޑީ ކާޑުގައި ވާގޮތަށް (ދިވެހިން):', A(find(t => t.includes('(ދިވެހިން)'))), 'boxed')}
+      ${fld('(އިނގިރޭސިން):', A(find(t => t.includes('(އިނގިރޭސިން)'))), 'boxed en')}</div>
+    <div class="pr">${fld('(ށ) ޖިންސް:', A(find(t => t === 'ޖިންސު')))}<i class="bar"></i>${fld('(ނ) އައި.ޑީ ކާޑު ނަންބަރު:', A(find(t => t.includes('ކާޑު ނަންބަރު'), true)))}<i class="bar"></i>${fld('(ރ) އުފަން ތާރީޚް (މީލާދީ):', A(find(t => t.startsWith('އުފަން ތާރީޚ'), true)))}</div>
+    <div class="pr">${fld('(ބ) ދާއިމީ އެޑްރެސް (އަތޮޅާއި ރަށާއެކު):', home)}</div>
+    <div class="pr">${fld('(ޅ) މިހާރު ދިރިއުޅޭ އެޑްރެސް (ގޭގެ ނަމާއި މަގުގެ ނަން):', now)}</div>
+    <div class="pr"><b>ދަރިވަރު ދިރިއުޅެމުން އަންނަނީ ދާއިމީ އެޑްރެހުގައި ނޫންނަމަ މިހާރު ދިރިއުޅޭ ގޭގެ ވެރިފަރާތުގެ މައުލޫމާތު؛</b></div>
+    <div class="pr">${fld('(ކ) މިހާރު އުޅޭ ގޭގެ ވެރިފަރާތުގެ ނަން:', owner[0])}${fld('އެޑްރެސް:', owner[1])}${fld('ފޯނު ނަންބަރު:', owner[2])}</div>
+    <div class="pr"><b>(ވ) މައިންބަފައިންގެ ކައިވެނީގެ ގުޅުން؛</b></div>${boxes(['އިނދެގެން', 'ވަރިކޮށްފައި', 'ހުވަފަތްވެފައި'], find(t => t.includes('ކައިވެނީގެ')), A(find(t => t.includes('ކައިވެނީގެ'))))}
+    ${person(2, 'ބައްޕަގެ މައުލޫމާތު', 'f')}
+    ${person(3, 'މަންމަގެ މައުލޫމާތު', 'm')}
+    ${person(4, 'ބެލެނިވެރިޔާގެ މައުލޫމާތު', 'g', `<div class="pr">${fld('(އ) ކުއްޖާއާ ހުރި ގުޅުން:', relation)}</div>`)}`)
+  + head(2, `
+    <h3>5- ކުއްޖާއަށް ދޭންޖެހޭ ވެކްސިން ދިން ތާރީޙް؛</h3>
+    <table class="pt"><tr><th>ވެކްސިން</th><th>ފުރަތަމަ ޑޯސް</th><th>ދެވަނަ ޑޯސް</th><th>ތިންވަނަ ޑޯސް</th><th>ހަތަރުވަނަ ޑޯސް</th></tr>
+      ${vaccine('ބީ.ސީ.ޖީ. ވެކްސިން', t => t.includes('ބީ.ސީ.ޖީ'), 1, 1)}${vaccine('ޑީ.ޕީ.ޓީ. ވެކްސިން', t => t.includes('ޑީ.ޕީ.ޓީ'), 3, 2)}${vaccine('ޕޯލިޔޯ ވެކްސިން', t => t.includes('ޕޯލި'), 4, 3)}
+      ${vaccine('ހެޕަޓައިޓިސް ބީ. ވެކްސިން', t => t.includes('ހެޕަޓައިޓިސް'), 1, 4)}${vaccine('މީސަލްސް ވެކްސިން', t => t.includes('ލްސް'), 1, 5)}${vaccine('އެމް.އެމް.އާރު. ވެކްސިން', t => t.includes('އެމް.އެމް.އާރ'), 1, 6)}</table>
+    <h3>6- ތިރީގައިވާ އެއްވެސް ހާލަތެއް (ސިއްޙީ އަދި/ނުވަތަ ނަފްސާނީ) ދަރިވަރަށް ދިމާވެފައިވާނަމަ ރަނގަޅު ފާހަގަ ޖައްސަވާ؛</h3>
+    <div class="pgrid">${(health?.options ?? []).map(o => box(o, sick.includes(o))).join('')}</div>
+    <div class="pr">${fld('އެހެނިހެން:', sick.filter(x => !health?.options.includes(x)).join('، '))}</div>
+    <div class="pr"><b>މިއިން އެއްވެސް ހާލަތެއް ދިމާވެފައިވާނަމަ އެކަމުގެ ތަފްސީލު؛</b></div>
+    <div class="pr">${fld('', A(find(t => t.includes('ތަފްސީލު'))), 'para')}</div>
+    <h3>7- ދަރިވަރު އުނގެނުމާއި އެހެނިހެން ހަރަކާތްތަކުގައި ބައިވެރިވުމުގައި އެއްވެސް ކަހަލަ ދައްޗެއްވާނަމަ، އެކަން ބަޔާންކުރާށެވެ.</h3>
+    <div class="pr">${fld('', A(find(t => t.includes('ދަތިތަކެއްވާނަމަ'))), 'para')}</div>
+    <h3>8- ބެލެނިވެރިޔާގެ އިޤުރާރު؛</h3>
+    <div class="pr">${fld('ދަރިވަރު ވައްދަން އެދޭ ގްރޭޑް:', A(find(t => t.includes('ގްރޭޑް'))))}</div>
+    <p class="decl">${esc(find(t => t === 'އިޤްރާރު')?.options[0] ?? PS_DECL)}</p>
+    <div class="pr psign">${fld('ބެލެނިވެރިޔާގެ ނަން:', A(find(t => t === 'ބެލެނިވެރިޔާގެ ނަން')))}
+      <span class="pf"><b>ސޮއި:</b><span class="pv">${safeSrc(sign?.url) ? `<img src="${esc(sign.url)}" alt="">` : ''}</span></span>${fld('ތާރީޙް:', day)}</div>
+    <h3>9- ފޯމާއެކު ހުށައަޅަންޖެހޭ ތަކެތި؛</h3>
+    <table class="pt plist"><tr><th>#</th><th>ހުށައަޅަންޖެހޭ ތަކެތި</th><th>ހިމެނިފައި (✓)</th></tr>
+      ${['* ކުއްޖާގެ އައިޑެންޓިޓީ ކާޑުގެ ކޮޕީ / އުފަންދުވަހުގެ ސެޓްފިކެޓުގެ ކޮޕީ', 'ބެލެނިވެރިޔާގެ އައި.ޑީ. ކާޑު ކޮޕީ', 'ވެކްސިން ދެވިފައިވާ ގޮތް އަންގައިދޭ ވެކްސިން ކާޑުގެ ކޮޕީ'].map((l, i) =>
+        `<tr><td>${i + 1}</td><td>${l}</td><td>${has(A(qs.filter(q => q.type === 'file')[i])) ? '✓' : ''}</td></tr>`).join('')}</table>
+    <div class="pcut">✂</div>
+    <h4>ބެލެނިވެރިޔާއަށް ޙަވާލުކުރެވޭ ސްލިޕް</h4>
+    <div class="pslip"><b>ފޯމު ބަލައިގަތް މުވައްޒަފުގެ ނަން:</b><b>ސޮއި:</b><b>މަޤާމް:</b><b>ތާރީޙް:</b><span>ތައްގަނޑު</span></div>`);
+}
+// Fills the print area, waits for its images and fonts, and opens the print dialog (Save as PDF).
+async function printPreschool(f, list) {
+  let area = document.getElementById('print');
+  if (!area) { document.body.insertAdjacentHTML('beforeend', '<div id="print" dir="rtl" lang="dv"></div>'); area = document.getElementById('print'); }
+  area.innerHTML = list.map(r => preschoolHTML(f, r)).join('');
+  await Promise.all([document.fonts.ready, ...[...area.querySelectorAll('img')].map(i => i.complete || new Promise(ok => { i.onload = i.onerror = ok; }))]);
+  const title = document.title; // the PDF's file name
+  document.title = list.length === 1 ? `Preschool form - ${show(list[0].answers[f.questions.find(q => plain(q.text).includes('(އިނގިރޭސިން)'))?.id] || '') || 'response'}` : 'Preschool forms';
+  window.print();
+  document.title = title;
+}
+async function downloadPDF() {
+  const responses = await api(`forms/${current.id}/responses`).catch(() => { failed(); return null; });
+  if (!responses?.length) return responses && toast('No responses yet');
+  printPreschool(current, responses);
+}
 
 async function downloadCSV() {
   const f = withPlaceholders(current);

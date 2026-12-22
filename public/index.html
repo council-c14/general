@@ -2897,7 +2897,7 @@ app.addEventListener('change', e => {
 // the browser's print dialog saves them as a PDF. Answers are found by the template's question ids, or by their
 // wording, so forms made before a rename still fill in. ponytail: one layout, for this template only.
 const isPreschool = f => f.questions.some(q => q.id === 'tpl-g-who');
-const PS_DECL = 'މި ފޯމުގައި އަޅުގަނޑު ދީފައިވާ ހުރިހާ މަޢުލޫމާތަކީ ތެދު މަޢުލޫމާތެވެ. އަދި ދަރިވަރު ސްކޫލަށް ވެއްދުމާ ގުޅޭގޮތުން ދީފައިވާ މަޢުލޫމާތަކީ ތެދު މަޢުލޫމާތުކަން ސާބިތުކުރުމަށްޓަކައި އިތުރަށް ހުށަހަޅަން އެދިއްޖެ ހިނދެއްގައި ހުށަހަޅަން ޖެހޭނެކަމަށް އަޅުގަނޑު ޤަބޫލުކުރަމެވެ.';
+const PS_DECL = 'މި ފޯމުގައި އަޅުގަނޑު ދީފައި އެވަނީ ތެދު މަޢުލޫމާތެވެ. އަދި ދަރިވަރު ސްކޫލަށް ވެއްދުމާއި ބެހޭގޮތުން ދީފައިވާ މަޢުލޫމާތަކީ ތެދު މަޢުލޫމާތުކަން ސާބިތުކުރުމަށްޓަކައި އިތުރަށް ހުށަހަޅަން އެދިއްޖެ ހިނދެއްގައި ހުށައަޅަން ޖެހޭނެކަމަށް އަޅުގަނޑު ޤަބޫލުކުރަމެވެ.'; // as on the paper form
 function preschoolHTML(f, r) {
   const qs = f.questions.filter(isQuestion), A = q => q ? r.answers[q.id] : '';
   const byId = id => qs.find(q => q.id === id);
@@ -2957,7 +2957,7 @@ function preschoolHTML(f, r) {
     <div class="pr">${fld('', A(find(t => t.includes('ދަތިތަކެއްވާނަމަ'))), 'para')}</div>
     <h3>8- ބެލެނިވެރިޔާގެ އިޤުރާރު؛</h3>
     <div class="pr">${fld('ދަރިވަރު ވައްދަން އެދޭ ގްރޭޑް:', A(find(t => t.includes('ގްރޭޑް'))))}</div>
-    <p class="decl">${esc(find(t => t === 'އިޤްރާރު')?.options[0] ?? PS_DECL)}</p>
+    <p class="decl">${PS_DECL}</p>
     <div class="pr psign">${fld('ބެލެނިވެރިޔާގެ ނަން:', A(find(t => t === 'ބެލެނިވެރިޔާގެ ނަން')))}
       <span class="pf"><b>ސޮއި:</b><span class="pv">${safeSrc(sign?.url) ? `<img src="${esc(sign.url)}" alt="">` : ''}</span></span>${fld('ތާރީޙް:', day)}</div>
     <h3>9- ފޯމާއެކު ހުށައަޅަންޖެހޭ ތަކެތި؛</h3>

@@ -1117,10 +1117,10 @@ const ADDR = { cols: ['އެޑްރެސް', 'އަތޮޅު', 'ރަށް'], fieldType
 // A parent's details; ids like tpl-m-name (mother), tpl-f-name (father), tpl-g-name (guardian) let the guardian copy them.
 const PARENT = who => [
   TQ('short', 'ފުރިހަމަ ނަން', { id: `tpl-${who}-name`, half: true }),
-  TQ('short', 'އައިޑީ ކާޑު ނަންބަރު', { id: `tpl-${who}-idcard`, half: true, latin: true }),
+  TQ('short', 'އައި.ޑީ ކާޑު ނަންބަރު', { id: `tpl-${who}-idcard`, half: true, latin: true }),
   TQ('multi', 'ދާއިމީ އެޑްރެސް', { id: `tpl-${who}-home`, ...ADDR }),
   TQ('multi', 'މިހާރު ދިރިއުޅޭ އެޑްރެސް', { id: `tpl-${who}-now`, ...ADDR }),
-  TQ('number', 'މޯބައިލް ފޯނު ނަންބަރު', { id: `tpl-${who}-phone`, half: true }),
+  TQ('number', 'ފޯނު ނަންބަރު', { id: `tpl-${who}-phone`, half: true }),
   TQ('date', 'އުފަން ތާރީޚު', { id: `tpl-${who}-dob`, half: true, ...BORN }),
   TQ('radio', 'އަދާކުރާ ވަޒީފާގެ މަޢުލޫމާތު', { id: `tpl-${who}-job`, options: ['ވަގުތީ', 'ދާއިމީ', 'އަމިއްލަ ވިޔަފާރި', 'ވަޒީފާ އަދާނުކުރޭ'], choiceCols: 4 }),
 ];
@@ -1131,7 +1131,7 @@ const GUARDIAN = () => [
   TQ('radio', 'ބެލެނިވެރިޔާއަކީ', { id: 'tpl-g-who', options: ['މަންމަ', 'ބައްޕަ', 'އެހެން ފަރާތެއް'], choiceCols: 3, required: true }),
   ...PARENT('g').map(q => ({ ...q, required: !q.id.endsWith('-dob'), ...shownWhen('tpl-g-who'),
     copyFrom: { q: 'tpl-g-who', from: { 0: q.id.replace('-g-', '-m-'), 1: q.id.replace('-g-', '-f-') } } })),
-  TQ('radio', 'ކުއްޖާއާ ހުރި ގުޅުން', { options: ['ކާފަ', 'މާމަ', 'ބޮޑުބޭބެ', 'ކުޑަބޭބެ', 'ބޮޑުދައިތަ', 'ކުޑަދައިތަ'], other: true, choiceCols: 3, required: true, ...shownWhen('tpl-g-who', 'is', '2') }),
+  TQ('radio', 'ކުއްޖާއާ ހުރި ގުޅުން', { options: ['މާމަ', 'ކާފަ', 'ބޮޑުދައިތަ', 'ބޮޑުބޭބެ'], other: true, choiceCols: 3, required: true, ...shownWhen('tpl-g-who', 'is', '2') }),
 ];
 const DOSES = ['ފުރަތަމަ ޑޯސް', 'ދެވަނަ ޑޯސް', 'ތިންވަނަ ޑޯސް', 'ހަތަރުވަނަ ޑޯސް'];
 const PAPERS = 'image/*,application/pdf,.pdf';
@@ -1147,7 +1147,7 @@ const TEMPLATES = [{
     TQ('short', 'ފުރިހަމަ ނަން (ދިވެހިން) - އައި.ޑީ ކާޑުގައި ވާގޮތަށް', { half: true, required: true }),
     TQ('short', 'ފުރިހަމަ ނަން (އިނގިރޭސިން)', { half: true, required: true, latin: true }),
     TQ('radio', 'ޖިންސު', { options: ['އަންހެން', 'ފިރިހެން'], choiceCols: 2, required: true }),
-    TQ('short', 'އައިޑީ ކާޑު ނަންބަރު', { half: true, required: true, latin: true }),
+    TQ('short', 'އައި.ޑީ ކާޑު ނަންބަރު', { half: true, required: true, latin: true }),
     TQ('date', 'އުފަން ތާރީޚް', { half: true, required: true, ...BORN }),
     TQ('multi', 'ދާއިމީ އެޑްރެސް', { ...ADDR, required: true }),
     TQ('multi', 'މިހާރު ދިރިއުޅޭ އެޑްރެސް', { cols: ['އެޑްރެސް', 'މަގުގެ ނަން'], fieldTypes: ['short', 'short'], required: true }),
@@ -1156,17 +1156,17 @@ const TEMPLATES = [{
     TSEC('ބައްޕަގެ މަޢުލޫމާތު'), ...PARENT('f'),
     TSEC('މަންމަގެ މަޢުލޫމާތު', { newPage: false }), ...PARENT('m'),
     TSEC('ބެލެނިވެރިޔާގެ މަޢުލޫމާތު', { newPage: false }), ...GUARDIAN(),
-    TSEC('ކުއްޖާއަށް ދޭންޖެހޭ ވެކްސިން ދިން ތާރީޚު', { desc: 'ވެކްސިން ކާޑުގައިވާ ގޮތަށް' }),
-    TQ('date', 'ބީ.ސީ.ޖީ. ވެކްސިން', { half: true }),
-    TQ('date', 'ހެޕަޓައިޓިސް ބީ. ވެކްސިން', { half: true }),
-    TQ('multi', 'ޑީ.ޕީ.ޓީ. ވެކްސިން', { cols: DOSES.slice(0, 3), fieldTypes: ['date', 'date', 'date'] }),
-    TQ('multi', 'ޕޯލިއޯ ވެކްސިން', { cols: DOSES, fieldTypes: ['date', 'date', 'date', 'date'] }),
-    TQ('date', 'މީޒަލްސް ވެކްސިން', { half: true }),
-    TQ('date', 'އެމް.އެމް.އާރް. ވެކްސިން', { half: true }),
-    TSEC('ސިއްޙީ ހާލަތު', { newPage: false }),
-    TQ('checkbox', 'ތިރީގައިވާ އެއްވެސް ހާލަތެއް (ސިއްޙީ އަދި/ނުވަތަ ނަފްސާނީ) ދަރިވަރަކަށް ދިމާވެފައިވާނަމަ ފާހަގަ ޖައްސަވާ', {
+    TSEC('ކުއްޖާއަށް ދޭންޖެހޭ ވެކްސިން ދިން ތާރީޚް', { desc: 'ވެކްސިން ކާޑުގައިވާ ގޮތަށް' }),
+    TQ('date', 'ބީ.ސީ.ޖީ. ވެކްސިން (BCG)', { half: true }),
+    TQ('date', 'ހެޕަޓައިޓިސް ބީ. ވެކްސިން (Hepatitis B)', { half: true }),
+    TQ('multi', 'ޑީ.ޕީ.ޓީ. ވެކްސިން (Pentavalent)', { cols: DOSES.slice(0, 3), fieldTypes: ['date', 'date', 'date'] }),
+    TQ('multi', 'ޕޯލިޔޯ ވެކްސިން (OPV/IPV)', { cols: [...DOSES.slice(0, 3), 'ހަތަރުވަނަ ޑޯސް (IPV)'], fieldTypes: ['date', 'date', 'date', 'date'] }),
+    TQ('date', 'މީސަލްސް ވެކްސިން (MR)', { half: true }),
+    TQ('date', 'އެމް.އެމް.އާރް. ވެކްސިން (MMR)', { half: true }),
+    TSEC('ޞިއްޙީ ހާލަތު', { newPage: false }),
+    TQ('checkbox', 'ތިރީގައިވާ އެއްވެސް ހާލަތެއް (ޞިއްޙީ އަދި/ނުވަތަ ނަފްސާނީ) ދަރިވަރަކަށް ދިމާވެފައިވާނަމަ ފާހަގަ ޖައްސަވާ', {
       id: 'tpl-health', choiceCols: 3, other: true,
-      options: ['ސަރުޖަރީ', 'އެލަރޖީ', 'އަޑު އިވުމުގެ މައްސަލަ', 'ހަކުރު ބަލި', 'އެންޖައިޓީ', 'ހައިޕަރއެކްޓިވިޓީ', 'ފެނުމުގެ ދަތިކަން', 'އުނގެނުމުގެ ދަތިކަން', 'ފިޓުލެބުން', 'ބޯކައި ރިއްސުން', 'ޑިޕްރެޝަން', 'އެޕިލެޕްސީ', 'ވާހަކަދެއްކުމުގެ ދަތިކަން', 'ނިދުމުގެ ދަތިކަން'] }),
+      options: ['ސަރޖަރީ', 'އެލާރޖީ', 'އަޑު އިވުމުގެ މައްސަލަ', 'ހަކުރު ބަލި', 'އެންޒައިޓީ', 'ހައިޕާއެކްޓިވިޓީ', 'ފެނުމުގެ ދަތިކަން', 'އުނގެނުމުގެ ދަތިކަން', 'ފްރެކްޗަރ', 'ބޮލުގައި ރިއްސުން', 'ޑިޕްރެޝަން', 'އެޕިލެޕްސީ', 'ވާހަކަދެއްކުމުގެ ދަތިކަން', 'ނިދުމުގެ ދަތިކަން'] }),
     TQ('paragraph', 'މިއިން އެއްވެސް ހާލަތެއް ދިމާވެފައިވާނަމަ އެކަމުގެ ތަފްސީލު', shownWhen('tpl-health')), // "Other" ticked counts too
     TQ('paragraph', 'ދަރިވަރު އުނގެނުމާއި އެހެނިހެން ހަރަކާތްތަކުގައި ބައިވެރިވުމުގައި އެއްވެސް ކަހަލަ ދަތިތަކެއްވާނަމަ، އެކަން ބަޔާންކުރައްވާ'),
     TSEC('ބެލެނިވެރިޔާގެ އިޤްރާރު', { desc: 'މި ފޯމުގައި އަޅުގަނޑު ދީފައިވާ ހުރިހާ މަޢުލޫމާތަކީ ތެދު މަޢުލޫމާތެވެ. އަދި ދަރިވަރު ސްކޫލަށް ވެއްދުމާ ގުޅޭގޮތުން ދީފައިވާ މަޢުލޫމާތަކީ ތެދު މަޢުލޫމާތުކަން ސާބިތުކުރުމަށްޓަކައި އިތުރަށް ހުށަހަޅަން އެދިއްޖެ ހިނދެއްގައި ހުށަހަޅަން ޖެހޭނެކަމަށް އަޅުގަނޑު ޤަބޫލުކުރަމެވެ.' }),

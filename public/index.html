@@ -652,10 +652,18 @@ const ytId = url => url?.match(/(?:youtu\.be\/|[?&]v=|embed\/|shorts\/)([\w-]{11
 const videoHTML = url => ytId(url) ? `<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/${ytId(url)}" title="Video" allowfullscreen></iframe></div>` : '';
 const uid = () => Math.random().toString(36).slice(2, 10);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-// Answer as text: files, lists, table rows ("a, b; c, d") and grids ("row: column; ...").
+// Addresses (multi-type fields named as in the preschool template) read as one line: "މަންފާ / ށ. މާއުނގޫދޫ", "މަންފާ / ކަރަންކާ މަގު".
+// The atoll gets its dot ("ށ" or "ށ." both give "ށ. "); empty parts are left out.
+function addressText(v) {
+  const keys = Object.keys(v).join('|'), t = k => String(v[k] ?? '').trim();
+  const atoll = t('އަތޮޅު') && !t('އަތޮޅު').includes('.') ? `${t('އަތޮޅު')}.` : t('އަތޮޅު');
+  const place = keys === 'އެޑްރެސް|އަތޮޅު|ރަށް' ? [atoll, t('ރަށް')] : keys === 'އެޑްރެސް|މަގުގެ ނަން' ? [t('މަގުގެ ނަން')] : null;
+  return place && [t('އެޑްރެސް'), place.filter(Boolean).join(' ')].filter(Boolean).join(' / ');
+}
+// Answer as text: files, lists, table rows ("a, b; c, d"), addresses and grids ("row: column; ...").
 const show = v => safeSrc(v?.url) ? `${v.name} (${location.origin}${v.url})`
   : Array.isArray(v) ? v.map(show).join(Array.isArray(v[0]) ? '; ' : ', ')
-  : v && typeof v === 'object' ? Object.entries(v).map(([k, x]) => `${k}: ${show(x)}`).join('; ')
+  : v && typeof v === 'object' ? addressText(v) ?? Object.entries(v).map(([k, x]) => `${k}: ${show(x)}`).join('; ')
   : (v ?? '');
 
 // Rich text (description, question text) is stored as HTML. clean() keeps only the

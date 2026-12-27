@@ -322,6 +322,10 @@ h1.dv.eam,h2.dv.eam{font-size:26px}
 .gridq.one td{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
 .gridq.one td::before{content:counter(row);flex:none;width:28px;height:28px;margin-top:6px;border-radius:50%;background:var(--teal-100);color:var(--teal-700);font:600 14px/28px system-ui;text-align:center}
 .gridq.one textarea{flex:1;min-width:0}
+/* × on each table row; hidden while only one row is left */
+.row-del{border:0;background:none;cursor:pointer;color:#8aa5a3;font-size:22px;line-height:1;width:30px;height:30px;border-radius:50%;margin-top:5px;flex:none}
+.row-del:hover{background:#fdecec;color:#b42318}
+.gridq tbody tr:only-child .row-del{visibility:hidden}
 /* An image that fills its card edge to edge (a form's poster) */
 .card.block.bleed{padding:0;overflow:hidden}
 .card.block.bleed .block-img{margin:0;border-radius:0;width:100%}
@@ -2092,6 +2096,15 @@ app.addEventListener('click', e => {
       tbody.append(row);
       return row.querySelector('input, textarea').focus();
     }
+    case 'del-row': { // a row with something typed in it asks first
+      const row = btn.closest('tr'), dv = current.lang === 'dv' ? 'dv' : '';
+      if (![...row.querySelectorAll('input, textarea')].some(i => i.value.trim())) return row.remove();
+      clearDialog.innerHTML = `<form method="dialog"${dv && ' dir="rtl"'}><p class="${dv}">${dv ? 'ސުވާލު ޑިލީޓްކޮށްލައްވަން ބޭނުންތޯ؟' : 'Delete this row?'}</p>
+        <div class="lang-foot"><button class="btn ghost small ${dv}" value="">${dv ? 'ނޫނެކެވެ.' : 'No'}</button>&nbsp;<button class="btn primary small ${dv}" value="yes">${dv ? 'އާންޏެކެވެ.' : 'Yes, delete'}</button></div></form>`;
+      clearDialog.returnValue = '';
+      clearDialog.onclose = () => { if (clearDialog.returnValue === 'yes') row.remove(); };
+      return clearDialog.showModal();
+    }
     case 'next': return turnPage(btn.form, 1);
     case 'clear-form': { // asks first, then clears every answer and the saved draft
       const form = btn.form, dv = current.lang === 'dv' ? 'dv' : '';
@@ -2412,7 +2425,7 @@ function answerHTML(q, pre = '') {
     cbgrid: gridHTML(q),
     // Cells are text boxes, or paragraphs where q.fieldTypes says so; q.addLabel names the add-row button.
     table: `<div class="tbl-wrap"><table class="gridq${q.cols?.length === 1 ? ' one' : ''}"><thead><tr>${colHeads(q)}</tr></thead>
-      <tbody><tr>${(q.cols ?? []).map((c, k) => `<td>${fieldType(q, k) === 'paragraph' ? `<textarea rows="3"${dvAttr} aria-label="${esc(c)}"></textarea>` : `<input type="text" aria-label="${esc(c)}">`}</td>`).join('')}</tr></tbody></table></div>
+      <tbody><tr>${(q.cols ?? []).map((c, k) => `<td>${fieldType(q, k) === 'paragraph' ? `<textarea rows="3"${dvAttr} aria-label="${esc(c)}"></textarea>` : `<input type="text" aria-label="${esc(c)}">`}${k === q.cols.length - 1 ? `<button type="button" class="row-del" data-act="del-row" title="${dvAttr ? 'ޑިލީޓްކުރޭ' : 'Remove row'}" aria-label="${dvAttr ? 'ޑިލީޓްކުރޭ' : 'Remove row'}">×</button>` : ''}</td>`).join('')}</tr></tbody></table></div>
       <button type="button" class="link${dvAttr ? ' dv' : ''}" data-act="add-row">+ ${esc(q.addLabel) || (dvAttr ? 'ރޯއެއް އިތުރުކުރޭ' : 'Add row')}</button>`,
   };
   inputs.multi = '<div class="multi">' + (q.cols ?? []).map((c, k) => `<div class="mf"><span class="mf-label${dvAttr ? ' dv' : ''}">${esc(optLabel(q, k, 'cols'))}</span>${fieldType(q, k) === 'dropdown' ? dd(`${q.id}:${k}`, fieldChoices(q, k)) : ['date', 'time'].includes(fieldType(q, k)) ? stampField(fieldType(q, k), { fmt: fieldFmt(q, k) }) : inputs[fieldType(q, k)]}</div>`).join('') + '</div>';

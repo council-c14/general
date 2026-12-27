@@ -12,9 +12,36 @@ const MAX_FILE = 2 * 1024 * 1024;
 const PART = 1000 * 1000;
 const tables = db => db.batch([db.prepare(FILES), db.prepare(PARTS)]);
 
+// Form ids are 5 letters and digits, case sensitive, so responder links stay short (/<id>). Forms made with the older,
+// longer ids get one the first time the form list loads; the old id stays as an alias, so links already shared still open.
+const ALIASES = 'CREATE TABLE IF NOT EXISTS form_aliases (old_id TEXT PRIMARY KEY, new_id TEXT NOT NULL)';
+const CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+const formId = () => Array.from(crypto.getRandomValues(new Uint8Array(5)), b => CHARS[b % 62]).join('');
+async function shortenIds(db) {
+  const { results } = await db.prepare('SELECT id FROM forms WHERE length(id) != 5').all();
+  if (!results.length) return;
+  await db.batch([db.prepare(ALIASES), db.prepare(FILES), db.prepare(PARTS)]);
+  for (const { id: old } of results) {
+    let id = formId();
+    while (await db.prepare('SELECT 1 FROM forms WHERE id = ? UNION SELECT 1 FROM form_aliases WHERE old_id = ?').bind(id, id).first()) id = formId();
+    // One transaction: the form under its new id, its responses and files moved over, the old row gone.
+    await db.batch([
+      db.prepare("INSERT INTO forms (id, data, created_at, updated_at) SELECT ?, json_set(data, '$.id', ?), created_at, updated_at FROM forms WHERE id = ?").bind(id, id, old),
+      db.prepare('UPDATE responses SET form_id = ? WHERE form_id = ?').bind(id, old),
+      db.prepare('UPDATE files SET form_id = ? WHERE form_id = ?').bind(id, old),
+      db.prepare('DELETE FROM forms WHERE id = ?').bind(old),
+      db.prepare('INSERT INTO form_aliases (old_id, new_id) VALUES (?, ?)').bind(old, id),
+    ]);
+  }
+}
+// An old, longer id reads as the form's current one.
+const resolveId = async (db, id) => id && id.length !== 5
+  ? (await db.prepare('SELECT new_id FROM form_aliases WHERE old_id = ?').bind(id).first().catch(() => null))?.new_id ?? id : id;
+
 export async function onRequest({ request, env, params }) {
-  const [kind, id, sub, rid] = [].concat(params.route || []);
+  let [kind, id, sub, rid] = [].concat(params.route || []);
   const db = env.DB;
+  if (kind === 'forms') id = await resolveId(db, id);
   const method = request.method;
 
   if (kind === 'files' && id && method === 'GET') {
@@ -39,6 +66,7 @@ export async function onRequest({ request, env, params }) {
 
   if (!id) {
     if (method !== 'GET') return json({ error: 'Method not allowed' }, 405);
+    await shortenIds(db);
     const { results } = await db.prepare(
       `SELECT f.data, COUNT(r.id) AS responses
          FROM forms f LEFT JOIN responses r ON r.form_id = f.id

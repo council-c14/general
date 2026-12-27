@@ -1136,6 +1136,7 @@ async function route() {
   if (id !== current?.id) undoStack = [];
   current = !id ? null : isUnpub(id) ? unpublished() : await api(`forms/${id}`).catch(() => null);
   if (current) saved = snap();
+  if (current && current.id !== id) history.replaceState(null, '', `#/${view}/${current.id}`); // an old id opens the form under its new one
   if (view === 'edit' && current) return renderEditor('questions');
   if (view === 'responses' && current) return renderEditor('responses');
   if (view === 'settings' && current) return renderEditor('settings');

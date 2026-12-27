@@ -46,3 +46,9 @@ CREATE TABLE IF NOT EXISTS sessions (
   email TEXT NOT NULL,
   expires_at TEXT NOT NULL
 );
+
+-- Old form ids, kept so links shared before ids were shortened still open. Created by the API as well.
+CREATE TABLE IF NOT EXISTS form_aliases (
+  old_id TEXT PRIMARY KEY,
+  new_id TEXT NOT NULL
+);

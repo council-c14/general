@@ -315,6 +315,16 @@ h1.dv.eam,h2.dv.eam{font-size:26px}
 .gridq th,.gridq td{text-align:center;padding:8px}
 .gridq th:first-child,.gridq td:first-child{text-align:start}
 .answer .gridq input[type=text]{min-width:110px;padding:6px 10px}
+/* A one-column table reads as a numbered list of answers, each row set apart */
+.gridq.one thead{display:none}
+.gridq.one{counter-reset:row}
+.gridq.one tr{counter-increment:row}
+.gridq.one td{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
+.gridq.one td::before{content:counter(row);flex:none;width:28px;height:28px;margin-top:6px;border-radius:50%;background:var(--teal-100);color:var(--teal-700);font:600 14px/28px system-ui;text-align:center}
+.gridq.one textarea{flex:1;min-width:0}
+/* An image that fills its card edge to edge (a form's poster) */
+.card.block.bleed{padding:0;overflow:hidden}
+.card.block.bleed .block-img{margin:0;border-radius:0;width:100%}
 .rating{display:flex;flex-direction:row-reverse;justify-content:flex-end;gap:4px}
 .rating input{position:absolute;opacity:0;pointer-events:none}
 .rating label{font-size:34px;line-height:1;color:#cfd8d7;cursor:pointer}
@@ -734,7 +744,7 @@ const hasCols = t => [...GRIDS, 'table', 'multi'].includes(t);
 const BLOCKS = { text: 'Title and description', image: 'Image', video: 'Video', section: 'Section' };
 const isQuestion = q => !(q.type in BLOCKS);
 const MAX_FILE = 2 * 1024 * 1024; // matches the server limit
-const safeSrc = s => typeof s === 'string' && s.startsWith('/api/files/') ? s : '';
+const safeSrc = s => typeof s === 'string' && (s.startsWith('/api/files/') || /^tpl\/[\w.-]+$/.test(s)) ? s : ''; // tpl/: template images in public/tpl
 const ytId = url => url?.match(/(?:youtu\.be\/|[?&]v=|embed\/|shorts\/)([\w-]{11})/)?.[1];
 const videoHTML = url => ytId(url) ? `<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/${ytId(url)}" title="Video" allowfullscreen></iframe></div>` : '';
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -1280,6 +1290,17 @@ const TEMPLATES = [{
     TQ('file', 'ކުއްޖާގެ އައި.ޑީ ކާޑުގެ ކޮޕީ / އުފަންދުވަހުގެ ސެޓްފިކެޓުގެ ކޮޕީ', { required: true, accept: PAPERS }),
     TQ('file', 'ބެލެނިވެރިޔާގެ އައި.ޑީ ކާޑުގެ ކޮޕީ', { required: true, accept: PAPERS }),
     TQ('file', 'ވެކްސިން ދެވިފައިވާ ގޮތް އަންގައިދޭ ވެކްސިން ކާޑުގެ ކޮޕީ', { required: true, accept: PAPERS }),
+  ],
+}, {
+  name: 'Dheenee forum questions',
+  lang: 'dv',
+  title: 'ދީނީ ފޯރަމް 2026 - ސުވާލު ހުށަހަޅާ ފޯމު',
+  description: '',
+  settings: { hideTags: true, navLeft: true, thaanaKeys: true },
+  questions: () => [
+    { ...newBlock('image'), src: 'tpl/dinee-forum-2026.webp', bleed: true },
+    // One paragraph per row; respondents add a row for each further question.
+    TQ('table', 'ހުށަހަޅާ ސުވާލު(ތައް)', { cols: ['ސުވާލު'], fieldTypes: ['paragraph'], addLabel: 'ސުވާލު އިތުރުކުރުމަށް', required: true }),
   ],
 }];
 function newForm(lang, tpl) {
@@ -2067,8 +2088,9 @@ app.addEventListener('click', e => {
     case 'add-row': {
       const tbody = qEl.querySelector('tbody');
       const row = tbody.rows[0].cloneNode(true);
-      row.querySelectorAll('input').forEach(i => { i.value = ''; });
-      return tbody.append(row);
+      row.querySelectorAll('input, textarea').forEach(i => { i.value = ''; });
+      tbody.append(row);
+      return row.querySelector('input, textarea').focus();
     }
     case 'next': return turnPage(btn.form, 1);
     case 'clear-form': { // asks first, then clears every answer and the saved draft
@@ -2347,7 +2369,7 @@ function itemHTML(q, fold = false, pre = '') {
   const media = q.type === 'image' && safeSrc(q.src) ? `<img class="block-img" src="${esc(q.src)}" alt="${esc(plain(q.text))}">`
     : q.type === 'video' ? videoHTML(q.url) : '';
   return `
-    <section class="card block ${q.type}" ${q.type === 'section' ? `data-sec="${q.id}"` : ''}>
+    <section class="card block ${q.type}${q.bleed ? ' bleed' : ''}" ${q.type === 'section' ? `data-sec="${q.id}"` : ''}>
       ${pre}
       ${q.text || q.textDv ? localized(f, 'div', q.text, q.textDv, `q-label ${headCls(q, 'font', q.type === 'section' ? 'eamaan' : 'faruma')}`, '', clean) : ''}
       ${!sec && (q.desc || q.descDv) ? localized(f, 'div', q.desc, q.descDv, `desc ${justCls(q.justify)}`, '', clean) : ''}
@@ -2388,9 +2410,10 @@ function answerHTML(q, pre = '') {
     rating: `<div class="rating">${[5, 4, 3, 2, 1].map(n => `<input type="radio" id="${q.id}-${n}" name="${q.id}" value="${n}"><label for="${q.id}-${n}" title="${n}">★</label>`).join('')}</div>`,
     mcgrid: gridHTML(q),
     cbgrid: gridHTML(q),
-    table: `<div class="tbl-wrap"><table class="gridq"><thead><tr>${colHeads(q)}</tr></thead>
-      <tbody><tr>${(q.cols ?? []).map(c => `<td><input type="text" aria-label="${esc(c)}"></td>`).join('')}</tr></tbody></table></div>
-      <button type="button" class="link${dvAttr ? ' dv' : ''}" data-act="add-row">+ ${dvAttr ? 'ރޯއެއް އިތުރުކުރޭ' : 'Add row'}</button>`,
+    // Cells are text boxes, or paragraphs where q.fieldTypes says so; q.addLabel names the add-row button.
+    table: `<div class="tbl-wrap"><table class="gridq${q.cols?.length === 1 ? ' one' : ''}"><thead><tr>${colHeads(q)}</tr></thead>
+      <tbody><tr>${(q.cols ?? []).map((c, k) => `<td>${fieldType(q, k) === 'paragraph' ? `<textarea rows="3"${dvAttr} aria-label="${esc(c)}"></textarea>` : `<input type="text" aria-label="${esc(c)}">`}</td>`).join('')}</tr></tbody></table></div>
+      <button type="button" class="link${dvAttr ? ' dv' : ''}" data-act="add-row">+ ${esc(q.addLabel) || (dvAttr ? 'ރޯއެއް އިތުރުކުރޭ' : 'Add row')}</button>`,
   };
   inputs.multi = '<div class="multi">' + (q.cols ?? []).map((c, k) => `<div class="mf"><span class="mf-label${dvAttr ? ' dv' : ''}">${esc(optLabel(q, k, 'cols'))}</span>${fieldType(q, k) === 'dropdown' ? dd(`${q.id}:${k}`, fieldChoices(q, k)) : ['date', 'time'].includes(fieldType(q, k)) ? stampField(fieldType(q, k), { fmt: fieldFmt(q, k) }) : inputs[fieldType(q, k)]}</div>`).join('') + '</div>';
   const field = inputs[q.type];
@@ -2583,7 +2606,7 @@ function readAnswer(q, wrap, logic = false) {
     mcgrid: () => Object.fromEntries(q.options.map((r, j) => [r, row(j)[0] ?? ''])),
     cbgrid: () => Object.fromEntries(q.options.map((r, j) => [r, row(j)])),
     table: () => [...wrap.querySelectorAll('tbody tr')]
-      .map(tr => [...tr.querySelectorAll('input')].map(i => i.value.trim())).filter(r => r.some(Boolean)),
+      .map(tr => [...tr.querySelectorAll('input, textarea')].map(i => i.value.trim())).filter(r => r.some(Boolean)),
     file: () => wrap.querySelector('input').files[0] ?? upOf(wrap.querySelector('input')),
     date: () => { const field = wrap.querySelector('.date-field'), d = field.dataset.typeFmt && parseDate(field.querySelector('.date-text').value.trim(), field.dataset.typeFmt);
       return d ? fmtDate(d, field.dataset.fmt) : field.querySelector('.date-text').value.trim(); },

@@ -319,9 +319,11 @@ h1.dv.eam,h2.dv.eam{font-size:26px}
 .gridq.one thead{display:none}
 .gridq.one{counter-reset:row}
 .gridq.one tr{counter-increment:row}
-.gridq.one td{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
+.gridq.one td{position:relative;display:flex;gap:8px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
 .gridq.one td::before{content:counter(row);flex:none;width:28px;height:28px;margin-top:6px;border-radius:50%;background:var(--teal-100);color:var(--teal-700);font:600 14px/28px system-ui;text-align:center}
-.gridq.one textarea{flex:1;min-width:0}
+.gridq.one,.gridq.one tbody,.gridq.one tr{display:block;width:100%}
+.gridq.one textarea{flex:1;min-width:0;min-height:96px;resize:vertical;padding-inline-end:40px}
+.gridq.one .row-del{position:absolute;top:18px;inset-inline-end:6px;margin:0}
 /* × on each table row; hidden while only one row is left */
 .row-del{border:0;background:none;cursor:pointer;color:#8aa5a3;font-size:22px;line-height:1;width:30px;height:30px;border-radius:50%;margin-top:5px;flex:none}
 .row-del:hover{background:#fdecec;color:#b42318}
@@ -449,6 +451,9 @@ input[type=radio]:focus-visible,input[type=checkbox]:focus-visible{outline:3px s
 .fill{border-top:10px solid var(--teal-700)}
 .fill-head{margin-bottom:18px;text-align:center}
 .fill-head .desc{color:var(--muted);margin:8px 0 0}
+/* A small, faded line above the title (an event's name over the form's name) */
+.kicker{color:var(--muted);font-size:18px;margin-bottom:2px}
+.kicker-input{display:block;width:100%;border:0;border-bottom:1px dashed var(--line);text-align:center;color:var(--muted);font-size:16px;padding:4px 0;outline:none;background:none}
 .answer .q-label{font-size:16px;font-weight:600;margin-bottom:12px}
 /* Choice questions left without text: the options take the question's place and style */
 .answer.bare :is(.choice,.dd > summary){font-size:16px;font-weight:600}
@@ -1298,7 +1303,8 @@ const TEMPLATES = [{
 }, {
   name: 'Dheenee forum questions',
   lang: 'dv',
-  title: 'ދީނީ ފޯރަމް 2026 - ސުވާލު ހުށަހަޅާ ފޯމު',
+  kicker: 'ދީނީ ފޯރަމް 2026',
+  title: 'ސުވާލު ހުށަހަޅާ ފޯމު',
   description: '',
   settings: { hideTags: true, navLeft: true, thaanaKeys: true },
   questions: () => [
@@ -1318,7 +1324,7 @@ function newForm(lang, tpl) {
     questions: [newQ()],
     responses: [],
     responseCount: 0,
-    ...(tpl && { lang: tpl.lang, title: tpl.title, description: tpl.description, settings: { ...tpl.settings }, questions: tpl.questions() }),
+    ...(tpl && { lang: tpl.lang, kicker: tpl.kicker, title: tpl.title, description: tpl.description, settings: { ...tpl.settings }, questions: tpl.questions() }),
   };
   try { localStorage.setItem(UNPUB, JSON.stringify(f)); } catch { return failed(); }
   location.hash = `#/edit/${f.id}`;
@@ -1339,6 +1345,7 @@ async function renderEditor(tab) {
   const body = tab === 'responses' ? await responsesHTML() : tab === 'settings' ? settingsHTML() : `
     ${secCount() > 1 ? secTab(1) : ''}
     <section class="card form-head">
+      <input class="kicker-input${f.lang === 'dv' ? ' dv head" dir="rtl' : ''}" data-field="kicker" value="${esc(f.kicker)}" placeholder="${f.lang === 'dv' ? 'ސުރުޚީގެ މައްޗަށް ކުދި ލިޔުމެއް (އިޚްތިޔާރީ)' : 'Small line above the title (optional)'}">
       ${richField('title', f.title, dvText('Untitled form'), `title-input ${f.lang === 'dv' ? `dv ${headCls(f, 'titleFont', 'eamaan')}" lang="dv` : ''}`, false, '', f.lang === 'dv' ? fontOpts('titleFont', fontOf(f, 'titleFont', 'eamaan')) : '')}
       ${dual ? richField('titleDv', f.titleDv, 'Title (Dhivehi)', `title-input dv ${headCls(f, 'titleFont', 'eamaan')}" dir="rtl" lang="dv`, false, '', fontOpts('titleFont', fontOf(f, 'titleFont', 'eamaan'))) : ''}
       ${richField('description', f.description, dvText('Form description'), `desc-input ${justCls(f.descJustify)} ${f.lang === 'dv' ? 'dv" lang="dv' : ''}`, true, '', justifyOpt('descJustify', f.descJustify, 'description descriptionDv'))}
@@ -2512,6 +2519,7 @@ function renderFill(done = false, answers = null) {
   shell(`
     <form class="card fill" novalidate>
       <section class="fill-head">
+        ${f.kicker ? `<div class="kicker${f.lang === 'dv' ? ' dv head" dir="rtl' : ''}">${esc(f.kicker)}</div>` : ''}
         ${localized(f, 'h1', f.title || untitled(f), f.titleDv, headCls(f, 'titleFont', 'eamaan'), '', clean)}
         ${f.description || f.descriptionDv ? localized(f, 'div', f.description, f.descriptionDv, `desc ${justCls(f.descJustify)}`, '', clean) : ''}
       </section>

@@ -5,9 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Council Forms | Maaungoodhoo Council</title>
 <script>
-// Short links: /f/<id> (respond) and /e/<id> (edit) are served this page (public/_redirects) and turn into its usual
+// Short links: /<id> (respond) and /edit/<id> are served this page (Pages' fallback, and public/_redirects) and turn into its usual
 // #/fill/<id> and #/edit/<id> addresses here, before anything loads, so the page's relative paths still work.
-{ const m = location.pathname.match(/^\/([fe])\/([\w-]+)\/?$/); if (m) history.replaceState(null, '', `/#/${m[1] === 'f' ? 'fill' : 'edit'}/${m[2]}`); }
+{ const p = location.pathname, m = p.match(/^\/(?:f\/)?([A-Za-z0-9]{5,8})\/?$/) ?? p.match(/^\/(?:edit|e)\/([A-Za-z0-9]+)\/?$/);
+  if (m) history.replaceState(null, '', `/#/${/^\/e/.test(p) ? 'edit' : 'fill'}/${m[1]}`); }
 </script>
 <style>
 /* Dhivehi fonts: uses the installed font if present, otherwise fonts/ (not bundled, add the files there). */
@@ -1318,9 +1319,13 @@ const TEMPLATES = [{
     TQ('table', 'ހުށަހަޅާ ސުވާލު(ތައް)', { cols: ['ސުވާލު'], fieldTypes: ['paragraph'], addLabel: 'ސުވާލު އިތުރުކުރުމަށް', required: true }),
   ],
 }];
-function newForm(lang, tpl) {
+// Form ids: 5 letters and digits, case sensitive (62^5 of them), so the responder link stays short.
+const formId = () => Array.from(crypto.getRandomValues(new Uint8Array(5)), b => '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'[b % 62]).join('');
+async function newForm(lang, tpl) {
+  let id = formId();
+  while (await api(`forms/${id}`).then(() => true, () => false)) id = formId(); // never reuse a published form's id
   const f = {
-    id: uid(),
+    id,
     lang,
     title: lang === 'dv' ? '' : 'Untitled form',
     titleDv: '',
@@ -2336,7 +2341,7 @@ function undo() {
 }
 
 async function copyLink(view = 'fill', msg = 'Responder link copied') {
-  const url = `${location.origin}/${view[0]}/${current.id}`; // short link: /f/… or /e/…
+  const url = `${location.origin}/${view === 'fill' ? '' : 'edit/'}${current.id}`; // short link: /<id> or /edit/<id>
   try { await navigator.clipboard.writeText(url); toast(msg); }
   catch { toast(url); }
 }

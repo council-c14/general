@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Council Forms | Maaungoodhoo Council</title>
+<script>
+// Short links: /f/<id> (respond) and /e/<id> (edit) are served this page (public/_redirects) and turn into its usual
+// #/fill/<id> and #/edit/<id> addresses here, before anything loads, so the page's relative paths still work.
+{ const m = location.pathname.match(/^\/([fe])\/([\w-]+)\/?$/); if (m) history.replaceState(null, '', `/#/${m[1] === 'f' ? 'fill' : 'edit'}/${m[2]}`); }
+</script>
 <style>
 /* Dhivehi fonts: uses the installed font if present, otherwise fonts/ (not bundled, add the files there). */
 @font-face{font-family:"Mv Eamaan XP";src:local("Mv Eamaan XP"),url("fonts/Mv_Eamaan_XP.otf") format("opentype")}
@@ -2331,7 +2336,7 @@ function undo() {
 }
 
 async function copyLink(view = 'fill', msg = 'Responder link copied') {
-  const url = `${location.href.split('#')[0]}#/${view}/${current.id}`;
+  const url = `${location.origin}/${view[0]}/${current.id}`; // short link: /f/… or /e/…
   try { await navigator.clipboard.writeText(url); toast(msg); }
   catch { toast(url); }
 }

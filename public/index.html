@@ -56,6 +56,9 @@ body{
 #print .ov img{height:10mm;max-width:100%;object-fit:contain;position:absolute;bottom:0;left:50%;transform:translateX(-50%)}
 #print .ok{position:absolute;width:3.8mm;height:3.8mm;line-height:3.8mm;text-align:center;font:700 11pt system-ui,sans-serif}
 #print .ring{position:absolute;border:1.5px solid #0b2a8c;border-radius:50%}
+#print .att{display:flex;flex-direction:column;gap:6mm;padding:15mm;box-sizing:border-box}
+#print .att h2{margin:0;font-size:14pt;border-bottom:1.5px solid #0b2a8c;padding-bottom:3mm}
+#print .att img{flex:1;min-height:0;width:100%;object-fit:contain}
 input,textarea,select{font:inherit;color:inherit}
 h1{font-size:24px;margin:0}
 
@@ -3140,12 +3143,35 @@ function preschoolHTML(f, r) {
 async function printPreschool(f, list) {
   let area = document.getElementById('print');
   if (!area) { document.body.insertAdjacentHTML('beforeend', '<div id="print" dir="rtl" lang="dv"></div>'); area = document.getElementById('print'); }
-  area.innerHTML = list.map(r => preschoolHTML(f, r)).join('');
+  area.innerHTML = (await Promise.all(list.map(async r => preschoolHTML(f, r) + await attachmentsHTML(f, r)))).join('');
   await Promise.all([document.fonts.ready, ...[...area.querySelectorAll('img')].map(i => i.complete || new Promise(ok => { i.onload = i.onerror = ok; }))]);
   const title = document.title; // the PDF's file name
   document.title = list.length === 1 ? `Preschool form - ${show(list[0].answers[f.questions.find(q => plain(q.text).includes('(އިނގިރޭސިން)'))?.id] || '') || 'response'}` : 'Preschool forms';
   window.print();
   document.title = title;
+}
+// The papers handed in (the form's file questions), one page each after the form, headed by the question.
+// Images print as they are; PDFs are drawn page by page with pdf.js, loaded only when there is one.
+async function attachmentsHTML(f, r) {
+  const pages = await Promise.all(f.questions.filter(q => q.type === 'file' && safeSrc(r.answers[q.id]?.url)).map(async q => {
+    const label = esc(plain(q.text).trim()), url = r.answers[q.id].url;
+    const page = (src, n = '') => `<section class="pp att"><h2>${label}${n}</h2><img src="${src}" alt=""></section>`;
+    try {
+      const bytes = new Uint8Array(await (await fetch(url)).arrayBuffer());
+      if (String.fromCharCode(...bytes.slice(0, 5)) !== '%PDF-') return page(esc(url));
+      const pdfjs = await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs');
+      pdfjs.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
+      const doc = await pdfjs.getDocument({ data: bytes }).promise, out = [];
+      for (let i = 1; i <= doc.numPages; i++) {
+        const pg = await doc.getPage(i), vp = pg.getViewport({ scale: 2 });
+        const c = Object.assign(document.createElement('canvas'), { width: vp.width, height: vp.height });
+        await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+        out.push(page(c.toDataURL('image/jpeg', .85), doc.numPages > 1 ? ` (${i} / ${doc.numPages})` : ''));
+      }
+      return out.join('');
+    } catch { return `<section class="pp att"><h2>${label}</h2><p>${esc(show(r.answers[q.id]))}</p></section>`; }
+  }));
+  return pages.join('');
 }
 async function downloadPDF() {
   const responses = await api(`forms/${current.id}/responses`).catch(() => { failed(); return null; });

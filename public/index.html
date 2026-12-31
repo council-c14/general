@@ -340,6 +340,7 @@ h1.dv.eam,h2.dv.eam{font-size:26px}
 /* An image that fills its card edge to edge (a form's poster) */
 .card.block.bleed{padding:0;overflow:hidden}
 /* A block's button to a template file, such as a rules PDF */
+.choice > span{white-space:pre-line} /* line breaks typed in an option show */
 .block-link{display:inline-block;margin-top:12px;text-decoration:none}
 /* Title on the right, button on the left, one row */
 .card.block.has-link{display:flex;justify-content:space-between;align-items:center;gap:12px}
@@ -1351,7 +1352,7 @@ const TEMPLATES = [{
     TQ('radio', 'އިޚްތިޔާރުކުރާ ކޮޅު', { half: true, options: ['ފެށޭކޮޅު', 'ނިމޭކޮޅު'], choiceCols: 2, required: true }),
     TQ('radio', 'އުމުރުފުރާ', { options: ['6 އަހަރުން ދަށް', '7 އަހަރާއި 9 އަހަރާ ދެމެދު', '10 އަހަރާއި 12 އަހަރާ ދެމެދު', '13 އަހަރާއި 16 އަހަރާ ދެމެދު', '17 އަހަރާއި 25 އަހަރާ ދެމެދު', '26 އަހަރުން މަތި'], choiceCols: 3, required: true }),
     TSEC('އިޤުރާރު', { newPage: false }),
-    TQ('checkbox', 'އިޤުރާރު', { options: ['މި ފޯމުގައި ބަޔާންކުރެވިފައިވާ އެންމެހާ މަޢުލޫމާތަކީ ޞައްޙަ ތެދު މަޢުލޫމާތުކަމަށް އަޅުގަނޑު އިޤުރާރުވެ އެއްބަސްވަމެވެ. އަދި މި ފޯމުގައިވާ އެއްވެސް މަޢުލޫމާތަކީ ސައްހަ މައުލޫމާތެއް ނޫންނަމަ އަޅުގަނޑު މި މުބާރާތުން ޑިސްކޮލިފައި ކުރުމާއިމެދު އެއްވެސް އިއުތިރާޒެއް ނެތެވެ.'], required: true }),
+    TQ('checkbox', 'އިޤުރާރު', { options: ['މި ފޯމުގައި ބަޔާންކުރެވިފައިވާ އެންމެހާ މަޢުލޫމާތަކީ ޞައްޙަ ތެދު މަޢުލޫމާތުކަމަށް އަޅުގަނޑު އިޤުރާރުވެ އެއްބަސްވަމެވެ.\nއަދި މި ފޯމުގައިވާ އެއްވެސް މަޢުލޫމާތަކީ ސައްހަ މައުލޫމާތެއް ނޫންނަމަ އަޅުގަނޑު މި މުބާރާތުން ޑިސްކޮލިފައި ކުރުމާމެދު އެއްވެސް އިއުތިރާޒެއް ނެތެވެ.'], required: true }),
   ],
 }];
 // Form ids: 5 letters and digits, case sensitive (62^5 of them), so the responder link stays short.

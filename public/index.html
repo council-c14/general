@@ -339,6 +339,8 @@ h1.dv.eam,h2.dv.eam{font-size:26px}
 .gridq tbody tr:only-child .row-del{visibility:hidden}
 /* An image that fills its card edge to edge (a form's poster) */
 .card.block.bleed{padding:0;overflow:hidden}
+/* A block's button to a template file, such as a rules PDF */
+.block-link{display:inline-block;margin-top:12px;text-decoration:none}
 .card.block.bleed .block-img{margin:0;border-radius:0;width:100%}
 .rating{display:flex;flex-direction:row-reverse;justify-content:flex-end;gap:4px}
 .rating input{position:absolute;opacity:0;pointer-events:none}
@@ -762,7 +764,8 @@ const hasCols = t => [...GRIDS, 'table', 'multi'].includes(t);
 const BLOCKS = { text: 'Title and description', image: 'Image', video: 'Video', section: 'Section' };
 const isQuestion = q => !(q.type in BLOCKS);
 const MAX_FILE = 2 * 1024 * 1024; // matches the server limit
-const safeSrc = s => typeof s === 'string' && (s.startsWith('/api/files/') || /^tpl\/[\w.-]+$/.test(s)) ? s : ''; // tpl/: template images in public/tpl
+// tpl/: template files in public/tpl, made root-relative so they load from /edit/<id> and /f/<id> too
+const safeSrc = s => typeof s !== 'string' ? '' : s.startsWith('/api/files/') ? s : /^tpl\/[\w.-]+$/.test(s) ? '/' + s : '';
 const ytId = url => url?.match(/(?:youtu\.be\/|[?&]v=|embed\/|shorts\/)([\w-]{11})/)?.[1];
 const videoHTML = url => ytId(url) ? `<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/${ytId(url)}" title="Video" allowfullscreen></iframe></div>` : '';
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -1313,8 +1316,7 @@ const TEMPLATES = [{
 }, {
   name: 'Dheenee forum questions',
   lang: 'dv',
-  kicker: 'ދީނީ ފޯރަމް 2026',
-  title: 'ސުވާލު ހުށަހަޅާ ފޯމު',
+  title: 'ދީނީ ފޯރަމް 2026 – ސުވާލު ހުށަހަޅާ ފޯމު',
   description: '',
   settings: { hideTags: true, navLeft: true, thaanaKeys: true },
   questions: () => [
@@ -1325,11 +1327,11 @@ const TEMPLATES = [{
 }, {
   name: 'Quran competition registration',
   lang: 'dv',
-  kicker: 'މާއުނގޫދޫ ރަންތަރި ޤުރުއާން މުބާރާތް',
-  title: 'މުބާރާތުގައި ބައިވެރިވުމަށް އެދޭ ފޯމު',
+  title: 'މާއުނގޫދޫ ރަންތަރި ޤުރުއާން މުބާރާތް 1448 – ބައިވެރިވުމަށް އެދޭ ފޯމު',
   description: '',
   settings: { hideTags: true, navLeft: true, thaanaKeys: true },
   questions: () => [
+    { ...newBlock('text'), text: 'މުބާރާތުގެ ގަވާއިދު', link: { href: 'tpl/quran-1448-gavaaidhu.pdf', label: 'ބައްލަވައިލެއްވުމަށް' } },
     TSEC('ބައިވެރިވާ ފަރާތުގެ މަޢުލޫމާތު', { newPage: false }),
     TQ('short', 'ފުރިހަމަ ނަން', { half: true, required: true }),
     TQ('short', 'އައި.ޑީ ކާޑު ނަންބަރު', { half: true, required: true, latin: true }),
@@ -1735,7 +1737,7 @@ function blockHTML(q, i) {
   const hasDesc = q.type === 'text' || q.type === 'section';
   const defFont = q.type === 'section' ? 'eamaan' : 'faruma';
   const media = {
-    image: `${safeSrc(q.src) ? `<img class="block-img" src="${esc(q.src)}" alt="">` : ''}
+    image: `${safeSrc(q.src) ? `<img class="block-img" src="${esc(safeSrc(q.src))}" alt="">` : ''}
       <label class="btn ghost small">${dvText(q.src ? 'Replace image' : 'Choose image')}<input type="file" accept="image/*" data-image hidden></label>
       ${q.src ? `<button type="button" class="btn ghost small ${pc}" data-act="del-img">${dvText('Remove image')}</button>` : ''}`,
     video: `<input class="url-input" data-field="url" value="${esc(q.url)}" placeholder="YouTube link">${videoHTML(q.url)}`,
@@ -2394,7 +2396,7 @@ const gridHTML = q => `<div class="tbl-wrap"><table class="gridq"><thead><tr><th
 const secDesc = q => q.desc || q.descDv ? `<section class="card block">${localized(current, 'div', q.desc, q.descDv, `desc ${justCls(q.justify)}`, '', clean)}</section>` : '';
 
 // An image set to merge shows at the top of the next item's card instead of in its own.
-const mergedImage = q => `<div class="merged-img">${q.text || q.textDv ? localized(current, 'div', q.text, q.textDv, `q-label ${headCls(q, 'font', 'faruma')}`, '', clean) : ''}${safeSrc(q.src) ? `<img class="block-img" src="${esc(q.src)}" alt="${esc(plain(q.text))}">` : ''}</div>`;
+const mergedImage = q => `<div class="merged-img">${q.text || q.textDv ? localized(current, 'div', q.text, q.textDv, `q-label ${headCls(q, 'font', 'faruma')}`, '', clean) : ''}${safeSrc(q.src) ? `<img class="block-img" src="${esc(safeSrc(q.src))}" alt="${esc(plain(q.text))}">` : ''}</div>`;
 function itemsHTML(list) {
   let pre = '';
   return pairHalves(list, list.map((q, i) => {
@@ -2424,7 +2426,7 @@ function itemHTML(q, fold = false, pre = '') {
   if (isQuestion(q)) return answerHTML(q, pre);
   const f = current;
   const sec = q.type === 'section';
-  const media = q.type === 'image' && safeSrc(q.src) ? `<img class="block-img" src="${esc(q.src)}" alt="${esc(plain(q.text))}">`
+  const media = q.type === 'image' && safeSrc(q.src) ? `<img class="block-img" src="${esc(safeSrc(q.src))}" alt="${esc(plain(q.text))}">`
     : q.type === 'video' ? videoHTML(q.url) : '';
   return `
     <section class="card block ${q.type}${q.bleed ? ' bleed' : ''}" ${q.type === 'section' ? `data-sec="${q.id}"` : ''}>
@@ -2432,6 +2434,7 @@ function itemHTML(q, fold = false, pre = '') {
       ${q.text || q.textDv ? localized(f, 'div', q.text, q.textDv, `q-label ${headCls(q, 'font', q.type === 'section' ? 'eamaan' : 'faruma')}`, '', clean) : ''}
       ${!sec && (q.desc || q.descDv) ? localized(f, 'div', q.desc, q.descDv, `desc ${justCls(q.justify)}`, '', clean) : ''}
       ${media}
+      ${safeSrc(q.link?.href) ? `<a class="btn primary small dv block-link" href="${esc(safeSrc(q.link.href))}" target="_blank" rel="noopener">${esc(q.link.label)}</a>` : ''}
       ${fold ? `<span class="fold-btn" aria-hidden="true">${ICONS.fold}</span>` : ''}
     </section>${sec && !fold ? secDesc(q) : ''}`;
 }
@@ -2554,11 +2557,13 @@ function renderFill(done = false, answers = null) {
   });
   const paged = pages.length > 1;
   trail = [];
+  // A title "Event – Form name" with no small line set shows as two lines: Event small above, Form name as the heading.
+  const [kicker, title] = !f.kicker && f.title?.includes(' – ') ? [f.title.slice(0, f.title.indexOf(' – ')), f.title.slice(f.title.indexOf(' – ') + 3)] : [f.kicker, f.title];
   shell(`
     <form class="card fill" novalidate>
       <section class="fill-head">
-        ${f.kicker ? `<div class="kicker${f.lang === 'dv' ? ' dv head" dir="rtl' : ''}">${esc(f.kicker)}</div>` : ''}
-        ${localized(f, 'h1', f.title || untitled(f), f.titleDv, headCls(f, 'titleFont', 'eamaan'), '', clean)}
+        ${kicker ? `<div class="kicker${f.lang === 'dv' ? ' dv head" dir="rtl' : ''}">${esc(plain(kicker))}</div>` : ''}
+        ${localized(f, 'h1', title || untitled(f), f.titleDv, headCls(f, 'titleFont', 'eamaan'), '', clean)}
         ${f.description || f.descriptionDv ? localized(f, 'div', f.description, f.descriptionDv, `desc ${justCls(f.descJustify)}`, '', clean) : ''}
       </section>
       <div class="fill-body">${pages.map(p => `<div class="page" data-goto="${esc(p.goto)}" hidden>${p.secs.map((sec, k) => k

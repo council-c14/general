@@ -468,6 +468,7 @@ input[type=radio]:focus-visible,input[type=checkbox]:focus-visible{outline:3px s
 .fill-head .desc{color:var(--muted);margin:8px 0 0}
 /* A small, faded line above the title (an event's name over the form's name) */
 .kicker{color:var(--muted);font-size:18px;margin-bottom:2px}
+.subtitle{color:var(--muted);font-size:20px;margin-top:4px}
 .kicker-input{display:block;width:100%;border:0;border-bottom:1px dashed var(--line);text-align:center;color:var(--muted);font-size:16px;padding:4px 0;outline:none;background:none}
 .answer .q-label{font-size:16px;font-weight:600;margin-bottom:12px}
 /* Choice questions left without text: the options take the question's place and style */
@@ -2563,13 +2564,15 @@ function renderFill(done = false, answers = null) {
   });
   const paged = pages.length > 1;
   trail = [];
-  // A title "Event – Form name" with no small line set shows as two lines: Event small above, Form name as the heading.
-  const [kicker, title] = !f.kicker && f.title?.includes(' – ') ? [f.title.slice(0, f.title.indexOf(' – ')), f.title.slice(f.title.indexOf(' – ') + 3)] : [f.kicker, f.title];
+  // A title "Event – Form name" with no small line set shows as two lines: Event as the heading, Form name smaller below.
+  const cut = !f.kicker && f.title?.indexOf(' – ') > 0 ? f.title.indexOf(' – ') : -1;
+  const [title, sub] = cut < 0 ? [f.title, ''] : [f.title.slice(0, cut), plain(f.title.slice(cut + 3))];
   shell(`
     <form class="card fill" novalidate>
       <section class="fill-head">
-        ${kicker ? `<div class="kicker${f.lang === 'dv' ? ' dv head" dir="rtl' : ''}">${esc(plain(kicker))}</div>` : ''}
+        ${f.kicker ? `<div class="kicker${f.lang === 'dv' ? ' dv head" dir="rtl' : ''}">${esc(f.kicker)}</div>` : ''}
         ${localized(f, 'h1', title || untitled(f), f.titleDv, headCls(f, 'titleFont', 'eamaan'), '', clean)}
+        ${sub ? `<div class="subtitle${f.lang === 'dv' ? ' dv head" dir="rtl' : ''}">${esc(sub)}</div>` : ''}
         ${f.description || f.descriptionDv ? localized(f, 'div', f.description, f.descriptionDv, `desc ${justCls(f.descJustify)}`, '', clean) : ''}
       </section>
       <div class="fill-body">${pages.map(p => `<div class="page" data-goto="${esc(p.goto)}" hidden>${p.secs.map((sec, k) => k

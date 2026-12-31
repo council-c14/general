@@ -1322,6 +1322,40 @@ const TEMPLATES = [{
     // One paragraph per row; respondents add a row for each further question.
     TQ('table', 'ހުށަހަޅާ ސުވާލު(ތައް)', { cols: ['ސުވާލު'], fieldTypes: ['paragraph'], addLabel: 'ސުވާލު އިތުރުކުރުމަށް', required: true }),
   ],
+}, {
+  name: 'Quran competition registration',
+  lang: 'dv',
+  kicker: 'މާއުނގޫދޫ ރަންތަރި ޤުރުއާން މުބާރާތް',
+  title: 'މުބާރާތުގައި ބައިވެރިވުމަށް އެދޭ ފޯމު',
+  description: '',
+  settings: { hideTags: true, navLeft: true, thaanaKeys: true },
+  questions: () => [
+    TSEC('ބައިވެރިވާ ފަރާތުގެ މަޢުލޫމާތު', { newPage: false }),
+    TQ('short', 'ފުރިހަމަ ނަން (އައި.ޑީ ކާޑުގައި ވާގޮތަށް)', { half: true, required: true }),
+    TQ('short', 'އައި.ޑީ ކާޑު ނަންބަރު', { half: true, required: true, latin: true }),
+    TQ('radio', 'ޖިންސު', { options: ['އަންހެން', 'ފިރިހެން'], choiceCols: 2, required: true }),
+    TQ('date', 'އުފަން ތާރީޚް', { half: true, required: true, ...BORN }),
+    TQ('number', 'ފޯނު ނަންބަރު', { half: true, required: true }),
+    TQ('multi', 'ދާއިމީ އެޑްރެސް', { ...ADDR, required: true }),
+    TQ('short', 'ކިޔަވާ ސްކޫލް / ގްރޭޑް (ކިޔަވާނަމަ)'),
+    TSEC('ބައިވެރިވާ ބައި', { newPage: false }),
+    // ponytail: generic categories; edit to match this year's rules.
+    TQ('radio', 'ބައިވެރިވާން އެދޭ ބައި', { options: ['ތަޖްވީދާއެކު ކިޔެވުން', 'ހިތުން ކިޔެވުން', 'ޚަތަމް ފުރިހަމަކުރުން'], other: true, choiceCols: 3, required: true }),
+    TQ('short', 'ހިތުން ކިޔަވާނަމަ، ހިތުދަސްކޮށްފައިވާ ޖުޒުތައް', { half: true }),
+    TQ('short', 'ޤުރުއާން ކިޔަވައިދިން މުދައްރިސް / ޤާރީގެ ނަން', { half: true }),
+    TSEC('ބެލެނިވެރިޔާގެ މަޢުލޫމާތު', { newPage: false }),
+    TQ('radio', 'ބައިވެރިވާ ފަރާތަކީ 18 އަހަރުން ދަށުގެ ކުއްޖެއް ހެއްޔެވެ؟', { id: 'tpl-q-minor', options: ['އާނ', 'ނޫން'], choiceCols: 2, required: true }),
+    ...[
+      TQ('short', 'ބެލެނިވެރިޔާގެ ނަން', { id: 'tpl-q-g-name', half: true }),
+      TQ('short', 'ކުއްޖާއާ ހުރި ގުޅުން', { half: true }),
+      TQ('short', 'ބެލެނިވެރިޔާގެ އައި.ޑީ ކާޑު ނަންބަރު', { half: true, latin: true }),
+      TQ('number', 'ބެލެނިވެރިޔާގެ ފޯނު ނަންބަރު', { half: true }),
+    ].map(q => ({ ...q, required: true, ...shownWhen('tpl-q-minor', 'is', '0') })),
+    TSEC('އިޤްރާރު'),
+    TQ('checkbox', 'އިޤްރާރު', { options: ['މި ފޯމުގައި ދީފައިވާ ހުރިހާ މަޢުލޫމާތަކީ ތެދު މަޢުލޫމާތެވެ. އަދި މުބާރާތުގެ ޤަވާޢިދުތަކަށް ތަބާވާނެކަމަށް އިޤްރާރުވަމެވެ.'], required: true }),
+    TQ('sign', 'ސޮއި (18 އަހަރުން ދަށުނަމަ ބެލެނިވެރިޔާގެ ސޮއި)', { required: true }),
+    TQ('file', 'އައި.ޑީ ކާޑުގެ ކޮޕީ / އުފަންދުވަހުގެ ސެޓްފިކެޓުގެ ކޮޕީ', { required: true, accept: PAPERS, desc: '2MB އަށް ވުރެ ކުޑަ ފޮޓޯ ނުވަތަ ޕީ.ޑީ.އެފް' }),
+  ],
 }];
 // Form ids: 5 letters and digits, case sensitive (62^5 of them), so the responder link stays short.
 const formId = () => Array.from(crypto.getRandomValues(new Uint8Array(5)), b => '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'[b % 62]).join('');

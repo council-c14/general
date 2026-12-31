@@ -127,7 +127,7 @@ h1{font-size:24px;margin:0}
 .valid-row input{flex:1 1 120px;min-width:0;border:1px solid var(--line);border-radius:12px;padding:10px 14px}
 .valid-row input.msg{flex-basis:100%}
 .q-error{color:var(--danger);font-size:13px;margin-top:8px;unicode-bidi:plaintext}
-.age-note{color:var(--teal-700);font-size:15px;margin-top:8px}
+.age-note{color:#1b7f3a;font-size:15px;margin-top:8px}
 /* Image merged into the card of the item below it */
 .question.block.image.merged{margin-bottom:0;border-end-start-radius:0;border-end-end-radius:0;border-bottom:1px dashed var(--line)}
 .merged + .card{border-start-start-radius:0;border-start-end-radius:0}
@@ -2794,7 +2794,7 @@ function syncCopies(form) {
   });
 }
 // Age on a set day: a date-of-birth question with q.ageAt ('yyyy-mm-dd') shows "އުމުރު: N އަހަރު" under it.
-// A choice question with q.ages = { q: that question, bands: [[min, max] per option], msg } flags a choice that doesn't fit the age.
+// A choice question with q.ages = { q: that question, bands: [[min, max] per option], msg } warns of a choice that doesn't fit the age.
 function ageOf(q, wrap) {
   const d = wrap && parseDate(readAnswer(q, wrap), q.fmt || DEF_FMT.date);
   if (!d) return null;
@@ -2849,9 +2849,10 @@ function checkQ(q, wrap, live = false) {
   const v = readAnswer(q, wrap);
   const tooBig = v instanceof File && v.size > MAX_FILE;
   const badType = v instanceof File && !!q.accept && !accepts(q.accept, v);
-  const rule = ruleError(q, v) || ageError(q, v, wrap) || (badType ? (current.lang === 'dv' ? 'މި ބާވަތުގެ ފައިލެއް ބަލައެއް ނުގަނެވޭނެ' : 'This type of file is not accepted.') : '');
+  const rule = ruleError(q, v) || (badType ? (current.lang === 'dv' ? 'މި ބާވަތުގެ ފައިލެއް ބަލައެއް ނުގަނެވޭނެ' : 'This type of file is not accepted.') : '');
   const qe = wrap.querySelector('.q-error');
-  if (qe) Object.assign(qe, { textContent: rule, hidden: !rule });
+  const warn = !rule && ageError(q, v, wrap); // shown, but the form still goes through
+  if (qe) Object.assign(qe, { textContent: rule || warn, hidden: !(rule || warn) });
   const bad = (q.required && blank(v) && !(live && !wrap.classList.contains('invalid'))) || tooBig || (q.type === 'email' && v && !/^\S+@\S+\.\S+$/.test(v))
     || (['date', 'time'].includes(q.type) && v && !okStamp(q.type, v, q.fmt)) || !!rule
     || (q.type === 'multi' && q.cols.some((c, k) => ['date', 'time'].includes(fieldType(q, k)) && v[c] && !okStamp(fieldType(q, k), v[c], fieldFmt(q, k))));

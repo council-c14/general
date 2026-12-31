@@ -1250,6 +1250,7 @@ langDialog.addEventListener('click', e => {
 const TQ = (type, text, more = {}) => ({ ...newQ(), type, text, required: false, ...more });
 const TSEC = (text, more = {}) => ({ ...newBlock('section'), text, ...more });
 const BORN = { fmt: 'd mmmm yyyy', typeFmt: 'dd/mm/yyyy' }; // birth dates typed as 01/02/2021, shown as 1 ފެބުރުވަރީ 2021
+const HERE = { 'އެޑްރެސް': '', 'އަތޮޅު': 'ށ.', 'ރަށް': 'މާއުނގޫދޫ' }; // an address in Maaungoodhoo, house left to fill
 const ADDR = { cols: ['އެޑްރެސް', 'އަތޮޅު', 'ރަށް'], fieldTypes: ['short', 'short', 'short'] };
 // A parent's details; ids like tpl-m-name (mother), tpl-f-name (father), tpl-g-name (guardian) let the guardian copy them.
 const PARENT = who => [
@@ -1336,11 +1337,13 @@ const TEMPLATES = [{
   questions: () => [
     { ...newBlock('text'), text: 'މުބާރާތުގެ ގަވާއިދު', font: 'eamaan', link: { href: 'tpl/quran-1448-gavaaidhu.pdf', label: 'ބައްލަވައިލެއްވުމަށް' } },
     TSEC('ބައިވެރިވާ ފަރާތުގެ މަޢުލޫމާތު', { newPage: false }),
-    TQ('short', 'ފުރިހަމަ ނަން', { half: true, required: true }),
+    TQ('short', 'ފުރިހަމަ ނަން', { required: true }),
     TQ('short', 'އައި.ޑީ ކާޑު ނަންބަރު', { half: true, required: true, latin: true }),
-    TQ('radio', 'ޖިންސު', { options: ['އަންހެން', 'ފިރިހެން'], choiceCols: 2, required: true }),
-    TQ('multi', 'ދާއިމީ އެޑްރެސް', { ...ADDR, required: true }),
-    TQ('multi', 'މިހާރު އުޅޭ އެޑްރެސް', { ...ADDR, required: true }),
+    TQ('radio', 'ޖިންސު', { half: true, options: ['އަންހެން', 'ފިރިހެން'], choiceCols: 2, required: true }),
+    TQ('radio', 'އަޅުގަނޑަކީ ށ. މާއުނގޫދޫގައި ...', { id: 'tpl-q-local', options: ['ރަށްވެހިވެފައިވާ ފަރާތެއް (ދާއިމީ އެޑްރެސް: ށ. މާއުނގޫދޫ)', 'ދިރިއުޅެމުންދާ ފަރާތެއް'], required: true }),
+    // Residents' permanent address and everyone's current address start as ށ. މާއުނގޫދޫ, still editable.
+    TQ('multi', 'ދާއިމީ އެޑްރެސް', { ...ADDR, required: true, copyFrom: { q: 'tpl-q-local', from: { 0: { value: HERE } } } }),
+    TQ('multi', 'މިހާރު އުޅޭ އެޑްރެސް', { ...ADDR, required: true, copyFrom: { from: { value: HERE } } }),
     TQ('date', 'އުފަން ތާރީޚް', { half: true, required: true, ...BORN }),
     TQ('number', 'ފޯނު ނަންބަރު', { half: true, required: true }),
     TSEC('ބައިވެރިވާ ބައި', { newPage: false }),
@@ -2638,7 +2641,7 @@ app.addEventListener('change', e => { const form = e.target.closest?.('.fill'); 
 // Picking a choice that copies details in (the guardian is the mother) goes on down to Next.
 app.addEventListener('change', e => {
   const qid = e.target.closest?.('.fill [data-qid]')?.dataset.qid, j = e.target.closest('[data-j]')?.dataset.j;
-  if (qid && j != null && current.questions.some(q => q.copyFrom?.q === qid && q.copyFrom.from?.[j]))
+  if (qid && j != null && current.questions.some(q => q.copyFrom?.q === qid && typeof q.copyFrom.from?.[j] === 'string')) // not for fixed defaults
     e.target.closest('.fill').querySelector('.fill-foot').scrollIntoView({ behavior: 'smooth', block: 'end' });
 });
 
@@ -2755,6 +2758,7 @@ app.addEventListener('pointercancel', penUp);
 // when that choice is picked (a guardian who is the mother gets the mother's details). The copy stays editable, and follows
 // the source until edited; picking another choice copies again, or empties q for a choice with no source.
 // Without q, copyFrom = { from: source question } follows that source until edited (the signer's name is the guardian's).
+// A source can also be a fixed answer, { value }: a default that fills in (on that choice) and stays editable.
 function writeAnswer(q, wrap, v) {
   if (q.type === 'radio') return wrap.querySelectorAll('input[type=radio]').forEach(i => { i.checked = i.value === v; });
   if (q.type === 'multi') return wrap.querySelectorAll('.mf').forEach((el, k) => {
@@ -2768,15 +2772,16 @@ function syncCopies(form) {
   const byId = id => current.questions.find(x => x.id === id), card = id => form.querySelector(`[data-qid="${id}"]`);
   current.questions.filter(q => q.copyFrom && card(q.id) && (!q.copyFrom.q || card(q.copyFrom.q))).forEach(q => {
     const wrap = card(q.id), pick = byId(q.copyFrom.q), j = pick ? String(optIndex(pick, readAnswer(pick, card(pick.id)))) : '';
-    const src = byId(pick ? q.copyFrom.from?.[j] : q.copyFrom.from), cur = readAnswer(q, wrap), was = wrap.dataset.copied;
+    const from = pick ? q.copyFrom.from?.[j] : q.copyFrom.from, fixed = from && typeof from === 'object';
+    const src = fixed ? null : byId(from), cur = readAnswer(q, wrap), was = wrap.dataset.copied;
     const changed = wrap.dataset.pick !== j;
     wrap.dataset.pick = j;
     if (!changed) { // the same choice: a copy follows its source until the respondent edits it
       if (was == null) return;
       if (JSON.stringify(cur) !== was) return delete wrap.dataset.copied;
     }
-    writeAnswer(q, wrap, src && card(src.id) ? readAnswer(src, card(src.id)) : '');
-    if (src) wrap.dataset.copied = JSON.stringify(readAnswer(q, wrap));
+    writeAnswer(q, wrap, fixed ? from.value : src && card(src.id) ? readAnswer(src, card(src.id)) : '');
+    if (src || fixed) wrap.dataset.copied = JSON.stringify(readAnswer(q, wrap));
     else delete wrap.dataset.copied;
   });
 }

@@ -621,6 +621,9 @@ th{color:var(--teal-800)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 
 @media (max-width:600px){
+  /* Phones: the form's heading stays on one line, section headings a size down */
+  .fill-head h1.dv{white-space:nowrap;font-size:min(26px, calc((100vw - 96px) / 13.5))}
+  .fill .block.section .q-label.dv.eam,.fill .has-link .q-label.dv.eam{font-size:17px}
   .brand-card{padding:10px 16px 14px}
   .brand-card img{height:44px}
   .org{font-size:3.7vw;white-space:nowrap;text-align:center;text-align-last:center}
@@ -650,7 +653,7 @@ th{color:var(--teal-800)}
   <div class="lang-foot"><button class="btn ghost small" data-close>Cancel</button></div>
 </dialog>
 
-<dialog id="import-dialog" class="lang-dialog">
+<dialog id="import-dialog" class="lang-dialog" dir="ltr">
   <h2>Import questions</h2>
   <p class="meta">Copy every question and item from another form into this one.</p>
   <div class="import-list"></div>
@@ -1345,7 +1348,7 @@ const TEMPLATES = [{
     TQ('short', 'ފުރިހަމަ ނަން', { required: true }),
     TQ('short', 'އައި.ޑީ ކާޑު ނަންބަރު', { half: true, required: true, latin: true, ...MATCH('A\\d{6}', 'ރަނގަޅު އައި.ޑީ ކާޑު ނަންބަރެއް ލިޔުއްވާ (މިސާލު: A123456)') }),
     TQ('radio', 'ޖިންސު', { half: true, options: ['އަންހެން', 'ފިރިހެން'], choiceCols: 2, required: true }),
-    TQ('radio', 'އަޅުގަނޑަކީ ށ. މާއުނގޫދޫގައި ...', { id: 'tpl-q-local', options: ['ރަށްވެހިވެފައިވާ ފަރާތެއް (ދާއިމީ އެޑްރެސް: ށ. މާއުނގޫދޫ)', 'ދިރިއުޅެމުންދާ ފަރާތެއް'], required: true }),
+    TQ('radio', 'އަޅުގަނޑަކީ ށ. މާއުނގޫދޫގައި ...', { id: 'tpl-q-local', options: ['ރަށްވެހިވެފައިވާ ފަރާތެއް\n(ދާއިމީ އެޑްރެސް: ށ. މާއުނގޫދޫ)', 'ދިރިއުޅެމުންދާ ފަރާތެއް'], required: true }),
     // Residents' permanent address and everyone's current address start as ށ. މާއުނގޫދޫ, still editable.
     TQ('multi', 'ދާއިމީ އެޑްރެސް', { ...ADDR, required: true, copyFrom: { q: 'tpl-q-local', from: { 0: { value: HERE } } } }),
     TQ('multi', 'މިހާރު އުޅޭ އެޑްރެސް', { ...ADDR, required: true, copyFrom: { from: { value: HERE } } }),
@@ -1355,7 +1358,7 @@ const TEMPLATES = [{
     TSEC('ބައިވެރިވާ ބައި', { newPage: false }),
     TQ('radio', 'ބައިވެރިވާ ގޮފި', { half: true, options: ['ބަލައިގެން ކިޔެވުން', 'ނުބަލާ ކިޔެވުން'], choiceCols: 2, required: true }),
     TQ('radio', 'އިޚްތިޔާރުކުރާ ކޮޅު', { half: true, options: ['ފެށޭކޮޅު', 'ނިމޭކޮޅު'], choiceCols: 2, required: true }),
-    TQ('radio', 'އުމުރުފުރާ', { options: ['6 އަހަރުން ދަށް', '7 އަހަރާއި 9 އަހަރާ ދެމެދު', '10 އަހަރާއި 12 އަހަރާ ދެމެދު', '13 އަހަރާއި 16 އަހަރާ ދެމެދު', '17 އަހަރާއި 25 އަހަރާ ދެމެދު', '26 އަހަރުން މަތި'], choiceCols: 3, required: true,
+    TQ('dropdown', 'އުމުރުފުރާ', { options: ['6 އަހަރުން ދަށް', '7 އަހަރާއި 9 އަހަރާ ދެމެދު', '10 އަހަރާއި 12 އަހަރާ ދެމެދު', '13 އަހަރާއި 16 އަހަރާ ދެމެދު', '17 އަހަރާއި 25 އަހަރާ ދެމެދު', '26 އަހަރުން މަތި'], required: true,
       ages: { q: 'tpl-q-dob', bands: [[0, 6], [7, 9], [10, 12], [13, 16], [17, 25], [26, 200]], msg: 'ތިޔަ ނެންގެވި އުމުރުފުރާ ތިޔަ ފަރާތުގެ އުމުރާ ދިމާނުވޭ!' } }),
     TSEC('އިޤުރާރު', { newPage: false }),
     TQ('checkbox', 'އިޤުރާރު', { options: ['މި ފޯމުގައި ބަޔާންކުރެވިފައިވާ އެންމެހާ މަޢުލޫމާތަކީ ޞައްޙަ ތެދު މަޢުލޫމާތުކަމަށް އަޅުގަނޑު އިޤުރާރުވެ އެއްބަސްވަމެވެ.\nއަދި މި ފޯމުގައިވާ އެއްވެސް މަޢުލޫމާތަކީ ސައްހަ މައުލޫމާތެއް ނޫންނަމަ އަޅުގަނޑު މި މުބާރާތުން ޑިސްކޮލިފައި ކުރުމާމެދު އެއްވެސް އިއުތިރާޒެއް ނެތެވެ.'], required: true }),
@@ -1800,13 +1803,24 @@ async function openImport() {
   const forms = await api('forms').catch(() => { failed(); return null; });
   if (!forms) return;
   const others = forms.filter(f => f.id !== current.id && f.questions.length);
-  importDialog.querySelector('.import-list').innerHTML = others.length
+  importDialog.querySelector('.import-list').innerHTML = (others.length
     ? others.map(f => `<button class="lang-opt" data-import="${f.id}"><strong class="${f.lang === 'dv' ? 'dv' : ''}">${esc(plain(f.title) || untitled(f))}</strong><span>${f.questions.length} item${f.questions.length === 1 ? '' : 's'}</span></button>`).join('')
-    : '<p class="meta">No other forms with questions yet.</p>';
+    : '<p class="meta">No other forms with questions yet.</p>')
+    + `<h3>Update this form from a template</h3><p class="meta">Replaces this form's title and items with the template's latest version. Responses are kept.</p>`
+    + TEMPLATES.map((t, i) => `<button class="lang-opt" data-tpl-update="${i}"><strong>${esc(t.name)}</strong><span>${t.questions().length} items</span></button>`).join('');
   importDialog.showModal();
 }
 importDialog.addEventListener('click', async e => {
   if (e.target.closest('[data-close]')) return importDialog.close();
+  const tpl = e.target.closest('[data-tpl-update]');
+  if (tpl) {
+    const gone = updateFromTemplate(TEMPLATES[+tpl.dataset.tplUpdate], true);
+    if (!confirm(`Update this form to the template's latest version?${gone ? ` ${gone} item${gone === 1 ? '' : 's'} not in the template will be removed.` : ''}`)) return;
+    importDialog.close();
+    updateFromTemplate(TEMPLATES[+tpl.dataset.tplUpdate]);
+    saveForms(); renderEditor('questions');
+    return toast('Updated from the template');
+  }
   const pick = e.target.closest('[data-import]');
   if (!pick) return;
   importDialog.close();
@@ -1815,6 +1829,21 @@ importDialog.addEventListener('click', async e => {
   insertItems(src.questions.map(q => ({ ...q, id: uid() })));
   toast(`Imported ${src.questions.length} item${src.questions.length === 1 ? '' : 's'}`);
 });
+
+// Brings an existing form up to a template's latest version: its title, settings and items as the template has them.
+// An item with the same text as before keeps its id, so answers already collected stay with their question.
+// With dry set, changes nothing and returns how many of the form's items the template doesn't have.
+function updateFromTemplate(tpl, dry = false) {
+  const items = tpl.questions(), kept = {}, key = q => `${isQuestion(q)}|${plain(q.text)}`;
+  items.forEach(t => {
+    const old = current.questions.find(q => !Object.values(kept).includes(q.id) && key(q) === key(t));
+    if (old) kept[t.id] = old.id;
+  });
+  if (dry) return current.questions.length - Object.keys(kept).length;
+  let json = JSON.stringify(items); // links between items (copied answers, age checks, logic) follow the kept ids
+  for (const [a, b] of Object.entries(kept)) json = json.split(`"${a}"`).join(`"${b}"`);
+  Object.assign(current, { kicker: tpl.kicker ?? '', title: tpl.title, settings: { ...current.settings, ...tpl.settings }, questions: JSON.parse(json) });
+}
 
 // Files picked on a form upload straight away, so Submit doesn't wait for them and a refresh keeps them:
 // the input then holds the upload ({ name, url }) in data-up, and preUploads has the upload for the File.

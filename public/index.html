@@ -127,6 +127,7 @@ h1{font-size:24px;margin:0}
 .valid-row input{flex:1 1 120px;min-width:0;border:1px solid var(--line);border-radius:12px;padding:10px 14px}
 .valid-row input.msg{flex-basis:100%}
 .q-error{color:var(--danger);font-size:13px;margin-top:8px;unicode-bidi:plaintext}
+.age-note{color:var(--teal-700);font-size:15px;margin-top:8px}
 /* Image merged into the card of the item below it */
 .question.block.image.merged{margin-bottom:0;border-end-start-radius:0;border-end-end-radius:0;border-bottom:1px dashed var(--line)}
 .merged + .card{border-start-start-radius:0;border-start-end-radius:0}
@@ -1250,6 +1251,7 @@ langDialog.addEventListener('click', e => {
 // Form templates: ready-made forms on the home page. "Use template" saves a copy as a new form, which then edits like any other.
 // ponytail: templates live here in code; move them to storage if staff need to make their own.
 const TQ = (type, text, more = {}) => ({ ...newQ(), type, text, required: false, ...more });
+const MATCH = (re, msg) => ({ validate: true, vType: 'regex', vOp: 'matches', vA: re, vMsg: msg }); // the whole answer must match re
 const TSEC = (text, more = {}) => ({ ...newBlock('section'), text, ...more });
 const BORN = { fmt: 'd mmmm yyyy', typeFmt: 'dd/mm/yyyy' }; // birth dates typed as 01/02/2021, shown as 1 ފެބުރުވަރީ 2021
 const HERE = { 'އެޑްރެސް': '', 'އަތޮޅު': 'ށ.', 'ރަށް': 'މާއުނގޫދޫ' }; // an address in Maaungoodhoo, house left to fill
@@ -1340,18 +1342,20 @@ const TEMPLATES = [{
     { ...newBlock('text'), text: 'މުބާރާތުގެ ގަވާއިދު', font: 'eamaan', link: { href: 'tpl/quran-1448-gavaaidhu.pdf', label: 'ބައްލަވައިލެއްވުމަށް' } },
     TSEC('ބައިވެރިވާ ފަރާތުގެ މަޢުލޫމާތު', { newPage: false }),
     TQ('short', 'ފުރިހަމަ ނަން', { required: true }),
-    TQ('short', 'އައި.ޑީ ކާޑު ނަންބަރު', { half: true, required: true, latin: true }),
+    TQ('short', 'އައި.ޑީ ކާޑު ނަންބަރު', { half: true, required: true, latin: true, ...MATCH('A\\d{6}', 'ރަނގަޅު އައި.ޑީ ކާޑު ނަންބަރެއް ލިޔުއްވާ (މިސާލު: A123456)') }),
     TQ('radio', 'ޖިންސު', { half: true, options: ['އަންހެން', 'ފިރިހެން'], choiceCols: 2, required: true }),
     TQ('radio', 'އަޅުގަނޑަކީ ށ. މާއުނގޫދޫގައި ...', { id: 'tpl-q-local', options: ['ރަށްވެހިވެފައިވާ ފަރާތެއް (ދާއިމީ އެޑްރެސް: ށ. މާއުނގޫދޫ)', 'ދިރިއުޅެމުންދާ ފަރާތެއް'], required: true }),
     // Residents' permanent address and everyone's current address start as ށ. މާއުނގޫދޫ, still editable.
     TQ('multi', 'ދާއިމީ އެޑްރެސް', { ...ADDR, required: true, copyFrom: { q: 'tpl-q-local', from: { 0: { value: HERE } } } }),
     TQ('multi', 'މިހާރު އުޅޭ އެޑްރެސް', { ...ADDR, required: true, copyFrom: { from: { value: HERE } } }),
-    TQ('date', 'އުފަން ތާރީޚް', { half: true, required: true, ...BORN }),
-    TQ('number', 'ފޯނު ނަންބަރު', { half: true, required: true }),
+    TQ('date', 'އުފަން ތާރީޚް', { id: 'tpl-q-dob', half: true, required: true, ...BORN, ageAt: '2026-12-31' }), // age as on 31 December 2026
+    // Ooredoo and Dhiraagu mobiles: 7 digits starting 7 or 9
+    TQ('short', 'ފޯނު ނަންބަރު', { half: true, required: true, latin: true, ...MATCH('[79]\\d{6}', 'ރަނގަޅު ފޯނު ނަންބަރެއް ލިޔުއްވާ (މިސާލު: 7123456)') }),
     TSEC('ބައިވެރިވާ ބައި', { newPage: false }),
     TQ('radio', 'ބައިވެރިވާ ގޮފި', { half: true, options: ['ބަލައިގެން ކިޔެވުން', 'ނުބަލާ ކިޔެވުން'], choiceCols: 2, required: true }),
     TQ('radio', 'އިޚްތިޔާރުކުރާ ކޮޅު', { half: true, options: ['ފެށޭކޮޅު', 'ނިމޭކޮޅު'], choiceCols: 2, required: true }),
-    TQ('radio', 'އުމުރުފުރާ', { options: ['6 އަހަރުން ދަށް', '7 އަހަރާއި 9 އަހަރާ ދެމެދު', '10 އަހަރާއި 12 އަހަރާ ދެމެދު', '13 އަހަރާއި 16 އަހަރާ ދެމެދު', '17 އަހަރާއި 25 އަހަރާ ދެމެދު', '26 އަހަރުން މަތި'], choiceCols: 3, required: true }),
+    TQ('radio', 'އުމުރުފުރާ', { options: ['6 އަހަރުން ދަށް', '7 އަހަރާއި 9 އަހަރާ ދެމެދު', '10 އަހަރާއި 12 އަހަރާ ދެމެދު', '13 އަހަރާއި 16 އަހަރާ ދެމެދު', '17 އަހަރާއި 25 އަހަރާ ދެމެދު', '26 އަހަރުން މަތި'], choiceCols: 3, required: true,
+      ages: { q: 'tpl-q-dob', bands: [[0, 6], [7, 9], [10, 12], [13, 16], [17, 25], [26, 200]], msg: 'ތިޔަ ނެންގެވި އުމުރުފުރާ ތިޔަ ފަރާތުގެ އުމުރާ ދިމާނުވޭ!' } }),
     TSEC('އިޤުރާރު', { newPage: false }),
     TQ('checkbox', 'އިޤުރާރު', { options: ['މި ފޯމުގައި ބަޔާންކުރެވިފައިވާ އެންމެހާ މަޢުލޫމާތަކީ ޞައްޙަ ތެދު މަޢުލޫމާތުކަމަށް އަޅުގަނޑު އިޤުރާރުވެ އެއްބަސްވަމެވެ.\nއަދި މި ފޯމުގައިވާ އެއްވެސް މަޢުލޫމާތަކީ ސައްހަ މައުލޫމާތެއް ނޫންނަމަ އަޅުގަނޑު މި މުބާރާތުން ޑިސްކޮލިފައި ކުރުމާމެދު އެއްވެސް އިއުތިރާޒެއް ނެތެވެ.'], required: true }),
   ],
@@ -2500,6 +2504,7 @@ function answerHTML(q, pre = '') {
       ${pre}
       ${localized(f, 'div', q.text || (f.lang === 'dv' ? DV.Question : 'Untitled question'), q.textDv, 'q-label', tag && ` ${tag}`, clean)}
       ${field}
+      ${q.ageAt ? '<div class="age-note dv" dir="rtl" hidden></div>' : ''}
       <div class="q-error" hidden></div>
     </section>`;
 }
@@ -2788,8 +2793,28 @@ function syncCopies(form) {
     else delete wrap.dataset.copied;
   });
 }
+// Age on a set day: a date-of-birth question with q.ageAt ('yyyy-mm-dd') shows "އުމުރު: N އަހަރު" under it.
+// A choice question with q.ages = { q: that question, bands: [[min, max] per option], msg } flags a choice that doesn't fit the age.
+function ageOf(q, wrap) {
+  const d = wrap && parseDate(readAnswer(q, wrap), q.fmt || DEF_FMT.date);
+  if (!d) return null;
+  const [y, m, day] = q.ageAt.split('-').map(Number);
+  const n = y - d.getFullYear() - (m * 100 + day < (d.getMonth() + 1) * 100 + d.getDate() ? 1 : 0);
+  return n >= 0 ? n : null;
+}
+function ageError(q, v, wrap) {
+  const dob = q.ages && current.questions.find(x => x.id === q.ages.q), j = q.ages && optIndex(q, v);
+  const age = dob && ageOf(dob, wrap.closest('.fill')?.querySelector(`[data-qid="${dob.id}"]`));
+  const band = q.ages?.bands[j];
+  return age != null && band && (age < band[0] || age > band[1]) ? q.ages.msg : '';
+}
 function applyLogic(form) {
   syncCopies(form);
+  current.questions.forEach(q => {
+    const card = form.querySelector(`[data-qid="${q.id}"]`);
+    if (q.ageAt && card) { const n = ageOf(q, card), note = card.querySelector('.age-note'); Object.assign(note, { textContent: `އުމުރު: ${n} އަހަރު`, hidden: n == null }); }
+    if (q.ages && card && !blank(readAnswer(q, card))) checkQ(q, card, true); // a new date of birth rechecks the age group
+  });
   const srcOf = c => current.questions.find(x => x.id === c.q);
   const live = c => c.items ? c.items.some(live) : !!srcOf(c);
   const holds = c => {
@@ -2824,7 +2849,7 @@ function checkQ(q, wrap, live = false) {
   const v = readAnswer(q, wrap);
   const tooBig = v instanceof File && v.size > MAX_FILE;
   const badType = v instanceof File && !!q.accept && !accepts(q.accept, v);
-  const rule = ruleError(q, v) || (badType ? (current.lang === 'dv' ? 'މި ބާވަތުގެ ފައިލެއް ބަލައެއް ނުގަނެވޭނެ' : 'This type of file is not accepted.') : '');
+  const rule = ruleError(q, v) || ageError(q, v, wrap) || (badType ? (current.lang === 'dv' ? 'މި ބާވަތުގެ ފައިލެއް ބަލައެއް ނުގަނެވޭނެ' : 'This type of file is not accepted.') : '');
   const qe = wrap.querySelector('.q-error');
   if (qe) Object.assign(qe, { textContent: rule, hidden: !rule });
   const bad = (q.required && blank(v) && !(live && !wrap.classList.contains('invalid'))) || tooBig || (q.type === 'email' && v && !/^\S+@\S+\.\S+$/.test(v))

@@ -3111,7 +3111,8 @@ function respHTML() {
     <section class="card resp-head">
       <div class="resp-top">
         <h2>${plural(list.length, 'response')}</h2>
-        ${list.length ? btn('xlsx', 'Download responses (Excel)', ICONS.download) + btn('csv', 'Download responses (CSV)', ICONS.download) : ''}
+        ${list.length ? `<details class="more"><summary class="icon-btn" title="Download responses" aria-label="Download responses">${ICONS.download}</summary>
+          <div class="menu"><button data-act="xlsx">${ICONS.download}Excel (.xlsx)</button><button data-act="csv">${ICONS.download}CSV (.csv)</button></div></details>` : ''}
         ${list.length && isPreschool(f) ? btn('pdf', 'Download responses (PDF)', ICONS.pdf) : ''}
       </div>
       <label class="switch">Accepting responses <input type="checkbox" data-setting="accepting" ${current.accepting !== false ? 'checked' : ''}></label>

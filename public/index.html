@@ -438,9 +438,9 @@ input[type=radio]:focus-visible,input[type=checkbox]:focus-visible{outline:3px s
 /* the rules button (a block's link) in the form's green */
 .fill.islamic .block-link{display:inline-flex;align-items:center;gap:8px;background:var(--teal-700);color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.18)}
 .fill.islamic .block-link:hover{background:var(--teal-800)}
-.fill.islamic .block-link{transition:transform .15s cubic-bezier(.3,1.6,.5,1)} /* presses in, springs back */
-.fill.islamic .block-link:active{transform:scale(.93)}
-@media (prefers-reduced-motion:reduce){.fill.islamic .block-link{transition:none}}
+.fill.islamic :is(.block-link,.fill-foot .btn.primary){transition:transform .15s cubic-bezier(.3,1.6,.5,1)} /* the rules button, Next and Submit press in and spring back */
+.fill.islamic :is(.block-link,.fill-foot .btn.primary):active{transform:scale(.93)}
+@media (prefers-reduced-motion:reduce){.fill.islamic :is(.block-link,.fill-foot .btn.primary){transition:none}}
 /* answer boxes edged in the stars' golden brown */
 .fill.islamic .answer :is(input[type=text],input[type=email],input[type=date],input[type=time],textarea,select),.fill.islamic .dd > summary,.fill.islamic .dd-list{border-color:rgba(184,145,58,.5)}
 .fill.islamic .answer :is(input[type=text],input[type=email],input[type=date],input[type=time],textarea,select):focus{border-color:#8f6d24;box-shadow:0 0 0 3px #f3ead2}

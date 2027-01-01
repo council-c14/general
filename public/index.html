@@ -420,6 +420,12 @@ input[type=radio]:focus-visible,input[type=checkbox]:focus-visible{outline:3px s
 .fill.islamic .fill-foot .btn.primary{display:inline-flex;align-items:center;justify-content:center;gap:10px;background:var(--teal-700);color:#fbf3dc;box-shadow:inset 0 0 0 1.5px #d4af37,0 2px 6px rgba(0,0,0,.18)}
 .fill.islamic .fill-foot .btn.primary:hover{background-color:var(--teal-800)}
 .fill.islamic .fill-foot .btn.ghost{box-shadow:inset 0 0 0 1px #dcc68f}
+/* Submit, Next and the rules button as a cartouche (pointed ends): a gold shape with the teal one inset inside it */
+.fill.islamic :is(.fill-foot .btn.primary,.block-link){--cartouche:polygon(18px 0,calc(100% - 18px) 0,100% 50%,calc(100% - 18px) 100%,18px 100%,0 50%);
+  position:relative;isolation:isolate;border-radius:0;background:#d4af37;box-shadow:none;clip-path:var(--cartouche);padding-inline:30px}
+.fill.islamic :is(.fill-foot .btn.primary,.block-link)::before{content:"";position:absolute;inset:2px;z-index:-1;background:var(--teal-700);clip-path:var(--cartouche)}
+.fill.islamic :is(.fill-foot .btn.primary,.block-link):hover{background:#d4af37}
+.fill.islamic :is(.fill-foot .btn.primary,.block-link):hover::before{background:var(--teal-800)}
 .fill.islamic .fill-foot .btn.primary{font-family:"Mv Eamaan XP",Faruma,system-ui,sans-serif;font-weight:400;font-size:20px}
 /* the rules button (a block's link) dressed like Submit */
 .fill.islamic .block-link{display:inline-flex;align-items:center;gap:8px;background:var(--teal-700);color:#fbf3dc;box-shadow:inset 0 0 0 1.5px #d4af37,0 2px 6px rgba(0,0,0,.18)}

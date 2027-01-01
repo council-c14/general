@@ -408,6 +408,7 @@ input[type=radio]:focus-visible,input[type=checkbox]:focus-visible{outline:3px s
 .fill.islamic input[type=radio]:checked{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='%230d6666' stroke='%23b8913a' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M12.00 1.40L15.10 4.50L19.50 4.50L19.50 8.90L22.60 12.00L19.50 15.10L19.50 19.50L15.10 19.50L12.00 22.60L8.90 19.50L4.50 19.50L4.50 15.10L1.40 12.00L4.50 8.90L4.50 4.50L8.90 4.50Z'/%3E%3C/g%3E%3Cpath d='M12.00 1.40L15.10 4.50L19.50 4.50L19.50 8.90L22.60 12.00L19.50 15.10L19.50 19.50L15.10 19.50L12.00 22.60L8.90 19.50L4.50 19.50L4.50 15.10L1.40 12.00L4.50 8.90L4.50 4.50L8.90 4.50Z' transform='translate(12 12) scale(.5) translate(-12 -12)' fill='none' stroke='%23d4af37' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat}
 .fill.islamic .choice > input[type=radio]{margin-top:-1px}
 .opt-note{color:var(--muted)} /* a line in brackets under an option */
+.q-note{color:var(--muted);font-size:14px;margin:-10px 0 12px} /* a question's note under its label, set in the template */
 /* Islamic theme: checkboxes are gold octagons (teal with a tick when ticked); dropdowns get gold edges and a star by each option */
 .fill.islamic input[type=checkbox]{width:24px;height:24px;border:0;border-radius:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M21.61 15.98L15.98 21.61L8.02 21.61L2.39 15.98L2.39 8.02L8.02 2.39L15.98 2.39L21.61 8.02Z' fill='white' stroke='%23b8913a' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat}
 .fill.islamic input[type=checkbox]:checked{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M21.61 15.98L15.98 21.61L8.02 21.61L2.39 15.98L2.39 8.02L8.02 2.39L15.98 2.39L21.61 8.02Z' fill='%230d6666' stroke='%23b8913a' stroke-width='1.6' stroke-linejoin='round'/%3E%3Cpath d='M7.5 12.5l3 3 6-6.5' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat}
@@ -1395,7 +1396,7 @@ const TEMPLATES = [{
   questions: () => [
     { ...newBlock('text'), text: 'މުބާރާތުގެ ގަވާއިދު', font: 'eamaan', link: { href: 'tpl/quran-1448-gavaaidhu.pdf', label: 'ބައްލަވާލައްވާ' } },
     TSEC('ބައިވެރިވާ ފަރާތުގެ މަޢުލޫމާތު', { newPage: false }),
-    TQ('short', 'ފުރިހަމަ ނަން - އައި.ޑީ ކާޑުގައި ވާގޮތަށް', { required: true }),
+    TQ('short', 'ފުރިހަމަ ނަން', { desc: 'އައި.ޑީ ކާޑުގައި ވާގޮތަށް', required: true }),
     TQ('short', 'އައި.ޑީ ކާޑު ނަންބަރު', { half: true, required: true, latin: true, ...MATCH('A\\d{6}', 'ރަނގަޅު އައި.ޑީ ކާޑު ނަންބަރެއް ލިޔުއްވާ (މިސާލު: A123456)') }),
     TQ('radio', 'ޖިންސު', { half: true, options: ['އަންހެން', 'ފިރިހެން'], choiceCols: 2, required: true }),
     TQ('radio', 'އަޅުގަނޑަކީ ށ. މާއުނގޫދޫގައި ...', { id: 'tpl-q-local', options: ['ރަށްވެހިވެފައިވާ ފަރާތެއް\n(ދާއިމީ އެޑްރެސް: ށ. މާއުނގޫދޫ)', 'ދިރިއުޅެމުންދާ ފަރާތެއް'], required: true }),
@@ -2585,6 +2586,7 @@ function answerHTML(q, pre = '') {
     <section class="card question answer" data-qid="${q.id}">
       ${pre}
       ${localized(f, 'div', q.text || (f.lang === 'dv' ? DV.Question : 'Untitled question'), q.textDv, 'q-label', tag && ` ${tag}`, clean)}
+      ${q.desc || q.descDv ? localized(f, 'div', q.desc, q.descDv, 'q-note', '', clean) : ''}
       ${field}
       ${q.ageAt ? '<div class="age-note dv" dir="rtl" hidden></div>' : ''}
       <div class="q-error" hidden></div>

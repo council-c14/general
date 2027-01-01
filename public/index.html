@@ -412,10 +412,10 @@ input[type=radio]:focus-visible,input[type=checkbox]:focus-visible{outline:3px s
 /* Islamic theme: checkboxes are gold octagons (teal with a tick when ticked); dropdowns get gold edges and a star by each option */
 .fill.islamic input[type=checkbox]{width:24px;height:24px;border:0;border-radius:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M21.61 15.98L15.98 21.61L8.02 21.61L2.39 15.98L2.39 8.02L8.02 2.39L15.98 2.39L21.61 8.02Z' fill='white' stroke='%23b8913a' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat}
 .fill.islamic input[type=checkbox]:checked{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M21.61 15.98L15.98 21.61L8.02 21.61L2.39 15.98L2.39 8.02L8.02 2.39L15.98 2.39L21.61 8.02Z' fill='%230d6666' stroke='%23b8913a' stroke-width='1.6' stroke-linejoin='round'/%3E%3Cpath d='M7.5 12.5l3 3 6-6.5' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat}
-/* ticking the box gives a small pop */
-.fill.islamic input[type=checkbox]:checked{animation:tick-pop .35s cubic-bezier(.3,1.6,.5,1)}
+/* ticking a box or picking an option gives a small pop */
+.fill.islamic :is(input[type=checkbox],input[type=radio]):checked{animation:tick-pop .35s cubic-bezier(.3,1.6,.5,1)}
 @keyframes tick-pop{0%{transform:scale(.7)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
-@media (prefers-reduced-motion:reduce){.fill.islamic input[type=checkbox]:checked{animation:none}}
+@media (prefers-reduced-motion:reduce){.fill.islamic :is(input[type=checkbox],input[type=radio]):checked{animation:none}}
 .fill.islamic .dd > summary{border-color:#dcc68f;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23b8913a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 14px center/12px}
 .fill.islamic[dir=rtl] .dd > summary,[dir=rtl] .fill.islamic .dd > summary{background-position:left 14px center}
 .fill.islamic .dd[open] > summary,.fill.islamic .dd > summary:focus-visible{border-color:#b8913a;box-shadow:0 0 0 3px #f3ead2}

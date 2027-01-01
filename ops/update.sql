@@ -1,1 +1,0 @@
-UPDATE forms SET data = json_set(data, '$.questions[4].xlCenter', json('true')), updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = 'xydXZ' AND json_extract(data,'$.questions[4].id') = '7ecpv3t1';

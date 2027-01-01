@@ -1,0 +1,37 @@
+# One-off: find the Quran competition form, then write its updated version from ops/form.json.
+# Remove once done.
+name: Form ops
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: find or apply
+        required: true
+        default: find
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: a57a4a60795335f84f403329c7316517
+    steps:
+      - uses: actions/checkout@v4
+      - name: Find
+        if: inputs.mode == 'find'
+        run: >
+          npx -y wrangler@3 d1 execute council-forms --remote --command
+          "SELECT id, json_extract(data, '$.title') AS title, updated_at,
+          (SELECT COUNT(*) FROM responses r WHERE r.form_id = forms.id) AS responses
+          FROM forms WHERE data LIKE '%ރަންތަރި%'"
+      - name: Apply
+        if: inputs.mode == 'apply'
+        run: |
+          node -e '
+            const { responses, responseCount, ...f } = require("./ops/form.json"); // stored as the API stores a PUT
+            const q = s => "\x27" + s.replace(/\x27/g, "\x27\x27") + "\x27";
+            require("fs").writeFileSync("update.sql",
+              `UPDATE forms SET data = ${q(JSON.stringify(f))}, updated_at = ${q(new Date().toISOString())} WHERE id = ${q(f.id)};`);
+          '
+          npx -y wrangler@3 d1 execute council-forms --remote --file update.sql
+          npx -y wrangler@3 d1 execute council-forms --remote --command "SELECT id, json_extract(data, '$.title') AS title, updated_at FROM forms WHERE id = '$(node -p 'require("./ops/form.json").id')'"

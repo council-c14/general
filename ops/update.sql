@@ -1,1 +1,0 @@
-UPDATE forms SET data = json_set(data, '$.questions[2].text', 'ފުރިހަމަ ނަން', '$.questions[2].desc', 'އައި.ޑީ ކާޑުގައި ވާގޮތަށް'), updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = 'xydXZ' AND json_extract(data, '$.questions[2].id') = '6880c605';

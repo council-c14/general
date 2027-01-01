@@ -696,8 +696,6 @@ th{color:var(--teal-800)}
 .resp-go::-webkit-inner-spin-button,.resp-go::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .resp-go:focus{outline:none;border-bottom:2px solid var(--teal-700)}
 .ind-nav .of{font-size:18px;margin-inline:0 4px}
-.ind-acts{display:flex;gap:8px;margin-top:14px}
-.ind-acts [data-act=resp-del]:hover{color:var(--danger);background:#fbe9e7}
 .resp-nav [data-act=resp-del]:hover{color:var(--danger);background:#fbe9e7}
 .icon-btn:disabled{opacity:.35;cursor:default;background:none}
 /* one response: name and time, then label/answer pairs under the form's sections */
@@ -3302,8 +3300,8 @@ function individualView(f, qs, list) {
       <input class="resp-go" type="number" inputmode="numeric" min="1" max="${list.length}" value="${resp.i + 1}" data-act="resp-go" aria-label="Response number">
       <span class="of">of ${list.length}</span>
       <button class="icon-btn" data-act="resp-next" aria-label="Next response" ${resp.i < list.length - 1 ? '' : 'disabled'}>${NEXT}</button>
+      <span class="sp">${isPreschool(f) ? btn('resp-pdf', 'Download as PDF', ICONS.pdf) : ''}${btn('resp-del', 'Delete response', ICONS.del)}</span>
     </div>
-    <div class="ind-acts">${isPreschool(f) ? btn('resp-pdf', 'Download as PDF', ICONS.pdf) : ''}${btn('resp-del', 'Delete response', ICONS.del)}</div>
   </section>
   <section class="card resp-card ind ${dv ? 'rc-dv' : ''}"${rtlAttr(f)}>
     <div class="ind-top">
@@ -3329,7 +3327,7 @@ app.addEventListener('click', e => {
 });
 async function deleteResponse() {
   const r = resp.list[resp.i];
-  if (!confirm('Delete this response? This cannot be undone.')) return;
+  if (!confirm(`Delete response ${resp.i + 1}? This cannot be undone.`)) return;
   try { await api(`forms/${current.id}/responses/${r.id}`, { method: 'DELETE' }); } catch { return failed(); }
   resp.list = resp.list.filter(x => x !== r);
   current.responseCount = resp.list.length;

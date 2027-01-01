@@ -14,6 +14,8 @@
 /* Dhivehi fonts: uses the installed font if present, otherwise fonts/ (not bundled, add the files there). */
 @font-face{font-family:"Mv Eamaan XP";src:local("Mv Eamaan XP"),url("fonts/Mv_Eamaan_XP.otf") format("opentype")}
 @font-face{font-family:"Faruma";src:local("Faruma"),url("fonts/Faruma.ttf") format("truetype")}
+/* Faruma for Thaana letters only: mixed text keeps the app's own font for Latin letters and numbers */
+@font-face{font-family:"Faruma Thaana";src:local("Faruma"),url("fonts/Faruma.ttf") format("truetype");unicode-range:U+0780-07BF,U+060C,U+061B,U+061F,U+FDF2}
 
 :root{
   --teal-900:#063a3c;
@@ -639,21 +641,45 @@ input[type=radio]:focus-visible,input[type=checkbox]:focus-visible{outline:3px s
 .resp-tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:12px 4px;font:inherit;font-size:16px;color:var(--ink);cursor:pointer}
 .resp-tabs button.on{color:var(--teal-700);border-bottom-color:var(--teal-700)}
 .resp-card h3{font-size:17px;font-weight:600;margin:0;unicode-bidi:plaintext}
-.resp-card > .meta{margin:4px 0 14px}
-.ans-list{display:grid;gap:6px;max-height:320px;overflow-y:auto}
-.ans{background:#f5f8f7;border-radius:6px;padding:10px 14px;display:flex;gap:10px;justify-content:space-between;unicode-bidi:plaintext;white-space:pre-wrap;word-break:break-word}
-.ans .n{color:var(--muted);flex:none}
-.pie-wrap{display:flex;align-items:center;gap:24px;flex-wrap:wrap}
-.pie{width:160px;height:160px;border-radius:50%;flex:none}
-.legend{display:grid;gap:6px;font-size:14px}
-.legend span{display:flex;align-items:center;gap:8px}
-.legend i{width:12px;height:12px;border-radius:50%;flex:none}
-.bars{display:grid;grid-template-columns:minmax(0,45%) 1fr auto;gap:8px 12px;align-items:center;font-size:14px}
-.bars > span{unicode-bidi:plaintext;overflow-wrap:anywhere}
-.bars .n{color:var(--muted);font-size:12px;white-space:nowrap}
-.bar{background:var(--teal-700);height:22px;border-radius:0 4px 4px 0;min-width:2px}
-.bar.zero{background:none}
-.legend span{overflow-wrap:anywhere}
+/* Responses: each card heads with the question and a count pill */
+.rc-head{display:flex;align-items:flex-start;gap:12px;margin-bottom:16px}
+.rc-head h3{flex:1;min-width:0;line-height:1.5}
+.rc-count{flex:none;background:var(--teal-100);color:var(--teal-700);font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px}
+/* Dhivehi forms: answers in Faruma, right to left */
+.rc-dv,.rc-dv .dv{font-family:"Faruma Thaana","Segoe UI",system-ui,Roboto,Arial,sans-serif}
+.rc-dv .rc-head h3.dv{font-size:18px;font-weight:400}
+.rc-dv .ans,.rc-dv .lg-l,.rc-dv .br-l,.rc-dv dd{font-size:16px}
+/* text answers */
+.ans-list{display:grid;gap:0;max-height:360px;overflow-y:auto;border:1px solid var(--line);border-radius:12px}
+.ans{padding:11px 16px;display:flex;gap:10px;justify-content:space-between;align-items:baseline;unicode-bidi:plaintext;white-space:pre-wrap;word-break:break-word;border-bottom:1px solid var(--line)}
+.ans:last-child{border-bottom:0}
+.ans:nth-child(even){background:#f8fbfa}
+.rc-dv .ans{unicode-bidi:isolate}
+.ans .n{color:var(--teal-700);background:var(--teal-100);font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;flex:none}
+.file-chip{display:inline-flex;align-items:center;gap:8px;color:var(--teal-700);text-decoration:none;font-weight:500;direction:ltr}
+.file-chip svg{width:18px;height:18px;fill:currentColor;flex:none}
+.file-chip:hover span{text-decoration:underline}
+/* single choice: a donut with the total, and a legend with bars */
+.pie-wrap{display:flex;align-items:center;gap:28px;flex-wrap:wrap}
+.pie{width:150px;height:150px;border-radius:50%;flex:none;display:grid;place-items:center;position:relative}
+.pie::before{content:"";position:absolute;inset:26px;border-radius:50%;background:#fff}
+.pie span{position:relative;font-size:26px;font-weight:600;color:var(--teal-800)}
+.legend{flex:1;min-width:220px;display:grid;gap:12px}
+.lg{display:grid;grid-template-columns:12px minmax(0,1fr) auto auto;gap:4px 10px;align-items:center}
+.lg i{width:12px;height:12px;border-radius:50%}
+.lg-l{overflow-wrap:anywhere;line-height:1.5}
+.lg-n{font-weight:600;color:var(--ink)}
+.lg-p{color:var(--muted);font-size:13px;min-width:38px;text-align:end}
+.lg-bar{grid-column:2/-1;height:6px;border-radius:999px;background:#eef3f2;overflow:hidden}
+.lg-bar > div{height:100%;border-radius:999px}
+/* checkboxes, scales: rounded bars */
+.bars{display:grid;gap:14px}
+.br-top{display:flex;gap:12px;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.br-l{overflow-wrap:anywhere;line-height:1.5}
+.bars .n{color:var(--muted);font-size:13px;white-space:nowrap}
+.br-track{height:10px;border-radius:999px;background:#eef3f2;overflow:hidden}
+.bar{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--teal-700),#2a8f8a)}
+[dir=rtl] .bar{background:linear-gradient(270deg,var(--teal-700),#2a8f8a)}
 .resp-filter{display:grid;gap:8px}
 .resp-filter select{width:100%;min-width:0}
 .grid-tbl{overflow-x:auto}
@@ -662,11 +688,28 @@ th,td{text-align:start;padding:8px 10px;border-bottom:1px solid var(--line);vert
 th{color:var(--teal-800)}
 .resp-nav{display:flex;align-items:center;justify-content:center;gap:6px}
 .resp-nav select{flex:1;min-width:0}
+.resp-nav select.dv{direction:rtl}
 .resp-nav .of{white-space:nowrap;margin-inline:6px}
 .resp-nav .sp{flex:1;display:flex;justify-content:flex-end}
 .resp-nav [data-act=resp-del]:hover{color:var(--danger);background:#fbe9e7}
 .icon-btn:disabled{opacity:.35;cursor:default;background:none}
-.ind-meta{margin-top:10px}
+/* one response: name and time, then label/answer pairs under the form's sections */
+.ind-top{padding-bottom:16px;margin-bottom:4px;border-bottom:1px solid var(--line)}
+.ind-top h2{margin:0;font-size:24px;color:var(--teal-800);font-weight:600}
+.ind-top h2.dv{font-weight:400;font-size:26px}
+.ind-top .meta{margin:6px 0 0;text-align:start}
+.rc-dv .ind-top .meta{text-align:end}
+.iv-sec{margin:22px 0 4px;font-size:15px;color:var(--teal-700);font-weight:600;display:flex;align-items:center;gap:10px}
+.rc-dv .iv-sec.dv{font-family:"Mv Eamaan XP",Faruma,system-ui,sans-serif;font-weight:400;font-size:18px}
+.iv-sec::after{content:"";flex:1;height:1px;background:var(--line)}
+.iv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;margin:0}
+.iv-item{padding:12px 0;border-bottom:1px dashed var(--line)}
+.iv-item.wide{grid-column:1/-1}
+.iv dt{color:var(--muted);font-size:13px;margin-bottom:4px;line-height:1.5}
+.iv dt.dv{font-size:14px}
+.iv dd{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.6}
+.iv-none{color:#b5c0bf}
+@media (max-width:600px){.iv{grid-template-columns:1fr}.pie-wrap{justify-content:center}.legend{min-width:100%}}
 
 /* Footer, mirrors the letterhead strip */
 .foot{
@@ -3149,9 +3192,16 @@ function tally(vals) {
   vals.forEach(v => m.set(v, (m.get(v) ?? 0) + 1));
   return [...m].sort((a, b) => b[1] - a[1]);
 }
+// Content of a Dhivehi form reads right to left in Faruma; numbers sit in <bdi> so "50%" keeps its order.
+const rtlAttr = f => f.lang === 'dv' ? ' dir="rtl"' : '';
+const num = t => `<bdi dir="ltr">${t}</bdi>`;
+const pct = (n, total) => Math.round(n / total * 100);
+const FILE_ICON = svg('M6 22q-.825 0-1.413-.588T4 20V4q0-.825.588-1.413T6 2h8l6 6v12q0 .825-.588 1.413T18 22H6Zm7-13V4H6v16h12V9h-5Z');
+const fileChip = v => safeSrc(v?.url) ? `<a class="file-chip" href="${esc(v.url)}" target="_blank" rel="noopener">${FILE_ICON}<span>${esc(v.name)}</span></a>` : esc(show(v));
+// Text answers: each distinct answer once, most common first, with ×n when given more than once.
 const ansList = (q, vals) => `<div class="ans-list">${q.type === 'file'
-  ? vals.map(v => `<div class="ans">${safeSrc(v?.url) ? fileLink(v) : esc(show(v))}</div>`).join('')
-  : tally(vals.map(v => showAns(q, v))).map(([v, n]) => `<div class="ans"><span>${esc(v)}</span>${n > 1 ? `<span class="n">${n}</span>` : ''}</div>`).join('')}</div>`;
+  ? vals.map(v => `<div class="ans">${fileChip(v)}</div>`).join('')
+  : tally(vals.map(v => showAns(q, v))).map(([v, n]) => `<div class="ans"><span>${esc(v)}</span>${n > 1 ? `<span class="n">${num('×' + n)}</span>` : ''}</div>`).join('')}</div>`;
 
 // Counts per choice, in the question's own order. Answers matching no option (old forms) are added after.
 function choiceCounts(q, vals) {
@@ -3165,32 +3215,39 @@ function choiceCounts(q, vals) {
   return labels.map((l, j) => [l, counts[j]]);
 }
 
+// A question's card head: its wording and how many answered.
+const rcHead = (f, q, n) => `<div class="rc-head">
+    <h3 class="${f.lang === 'dv' && q !== EMAIL_Q ? 'dv' : ''}">${q === EMAIL_Q ? 'Who has responded?' : esc(qLabel(q))}</h3>
+    <span class="rc-count" title="${plural(n, 'response')}">${num(n)}</span>
+  </div>`;
+
 function summaryCard(f, q, list) {
   const vals = list.map(r => r.answers[q.id]).filter(has);
-  const dv = f.lang === 'dv' ? 'dv' : '';
   let body;
   if (!vals.length) body = '<p class="meta">No responses yet for this question.</p>';
   else if (q.type === 'radio' || q.type === 'dropdown') {
+    // A donut with the total in the middle, and a legend: colour, choice, a thin bar, count and share.
     const rows = choiceCounts(q, vals);
     let at = 0;
     const stops = rows.map(([, n], j) => `${PALETTE[j % PALETTE.length]} ${at}% ${(at += n / vals.length * 100)}%`);
     body = `<div class="pie-wrap">
-      <div class="pie" style="background:conic-gradient(${stops.join(',')})" role="img" aria-label="Pie chart"></div>
-      <div class="legend">${rows.map(([l, n], j) => `<span><i style="background:${PALETTE[j % PALETTE.length]}"></i>${esc(l)} · ${n} (${Math.round(n / vals.length * 100)}%)</span>`).join('')}</div>
+      <div class="pie" style="background:conic-gradient(${stops.join(',')})" role="img" aria-label="Chart of ${plural(vals.length, 'answer')}"><span>${num(vals.length)}</span></div>
+      <div class="legend">${rows.map(([l, n], j) => `<div class="lg"><i style="background:${PALETTE[j % PALETTE.length]}"></i><span class="lg-l">${esc(l)}</span>
+        <span class="lg-n">${num(n)}</span><span class="lg-p">${num(pct(n, vals.length) + '%')}</span>
+        <div class="lg-bar"><div style="width:${pct(n, vals.length)}%;background:${PALETTE[j % PALETTE.length]}"></div></div></div>`).join('')}</div>
     </div>`;
   } else if (['checkbox', 'scale', 'rating'].includes(q.type)) {
     const rows = choiceCounts(q, vals);
     const max = Math.max(...rows.map(r => r[1]));
-    body = `<div class="bars">${rows.map(([l, n]) => `<span>${esc(l)}</span>
-      <div><div class="bar ${n ? '' : 'zero'}" style="width:${n / max * 100}%"></div></div><span class="n">${n} (${Math.round(n / vals.length * 100)}%)</span>`).join('')}</div>`;
+    body = `<div class="bars">${rows.map(([l, n]) => `<div class="br"><div class="br-top"><span class="br-l">${esc(l)}</span><span class="n">${num(n)} · ${num(pct(n, vals.length) + '%')}</span></div>
+      <div class="br-track"><div class="bar" style="width:${n ? n / max * 100 : 0}%"></div></div></div>`).join('')}</div>`;
   } else if (GRIDS.includes(q.type)) {
     // ponytail: grids get a count table rather than Google's grouped bar chart.
     body = `<div class="grid-tbl"><table><thead><tr><th></th>${q.cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${q.options.map(r =>
       `<tr><th>${esc(r)}</th>${q.cols.map(c => `<td>${vals.filter(v => [v[r]].flat().includes(c)).length}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   } else body = ansList(q, vals);
-  return `<section class="card resp-card">
-    <h3 class="${q === EMAIL_Q ? '' : dv}">${q === EMAIL_Q ? 'Who has responded?' : esc(qLabel(q))}</h3>
-    <p class="meta">${plural(vals.length, 'response')}</p>
+  return `<section class="card resp-card ${f.lang === 'dv' && q !== EMAIL_Q ? 'rc-dv' : ''}"${q === EMAIL_Q ? '' : rtlAttr(f)}>
+    ${rcHead(f, q, vals.length)}
     ${body}
   </section>`;
 }
@@ -3201,24 +3258,29 @@ function questionView(f, qs, list) {
   const vals = list.map(r => r.answers[q.id]).filter(has);
   return `<section class="card resp-card">
     <div class="resp-nav">
-      <select data-act="resp-q" aria-label="Question">${qs.map((x, j) => `<option value="${j}" ${j === resp.q ? 'selected' : ''}>${esc(respLabel(x))}</option>`).join('')}</select>
+      <select data-act="resp-q" aria-label="Question" class="${f.lang === 'dv' ? 'dv' : ''}">${qs.map((x, j) => `<option value="${j}" ${j === resp.q ? 'selected' : ''}>${esc(noNote(respLabel(x)))}</option>`).join('')}</select>
       <button class="icon-btn" data-act="resp-prev" aria-label="Previous question" ${resp.q ? '' : 'disabled'}>${PREV}</button>
       <span class="of">${resp.q + 1} of ${qs.length}</span>
       <button class="icon-btn" data-act="resp-next" aria-label="Next question" ${resp.q < qs.length - 1 ? '' : 'disabled'}>${NEXT}</button>
     </div>
   </section>
-  <section class="card resp-card">
-    <h3 class="${f.lang === 'dv' && q !== EMAIL_Q ? 'dv' : ''}">${esc(respLabel(q))}</h3>
-    <p class="meta">${plural(vals.length, 'response')}</p>
+  <section class="card resp-card ${f.lang === 'dv' && q !== EMAIL_Q ? 'rc-dv' : ''}"${q === EMAIL_Q ? '' : rtlAttr(f)}>
+    ${rcHead(f, q, vals.length)}
     ${vals.length ? ansList(q, vals) : ''}
   </section>`;
 }
 
+// One response on one card: the first short answer (usually the name) as its heading, then every answer
+// as label and value, grouped under the form's sections; two columns on wide screens.
 function individualView(f, qs, list) {
   resp.i = Math.min(resp.i, list.length - 1);
   const r = list[resp.i];
   const g = opts(f).quiz && grade(f, r.answers);
   const dv = f.lang === 'dv' ? 'dv' : '';
+  const shown = new Set(qs), groups = [{ head: '', qs: qs.includes(EMAIL_Q) ? [EMAIL_Q] : [] }];
+  f.questions.forEach(q => { if (q.type === 'section') groups.push({ head: qLabel(q), qs: [] }); else if (shown.has(q)) groups.at(-1).qs.push(q); });
+  const who = qs.find(q => q.type === 'short' && has(r.answers[q.id]));
+  const value = (q, v) => !has(v) ? '<span class="iv-none">—</span>' : q.type === 'file' ? fileChip(v) : esc(showAns(q, v));
   return `<section class="card resp-card">
     <div class="resp-nav">
       <span class="sp"></span>
@@ -3227,16 +3289,16 @@ function individualView(f, qs, list) {
       <button class="icon-btn" data-act="resp-next" aria-label="Next response" ${resp.i < list.length - 1 ? '' : 'disabled'}>${NEXT}</button>
       <span class="sp">${isPreschool(f) ? btn('resp-pdf', 'Download as PDF', ICONS.pdf) : ''}${btn('resp-del', 'Delete response', ICONS.del)}</span>
     </div>
-    <p class="meta ind-meta">Submitted ${esc(new Date(r.at).toLocaleString())}${g ? ` · Score ${g.score} / ${g.total}` : ''}</p>
   </section>
-  ${qs.map(q => {
-    const v = r.answers[q.id];
-    return `<section class="card resp-card">
-      <h3 class="${q === EMAIL_Q ? '' : dv}">${esc(respLabel(q))}</h3>
-      <div class="ans-list" style="margin-top:12px">${!has(v) ? '<p class="meta">No answer</p>'
-        : `<div class="ans">${safeSrc(v?.url) ? fileLink(v) : esc(showAns(q, v))}</div>`}</div>
-    </section>`;
-  }).join('')}`;
+  <section class="card resp-card ind ${dv ? 'rc-dv' : ''}"${rtlAttr(f)}>
+    <div class="ind-top">
+      <h2 class="${dv}">${who ? esc(show(r.answers[who.id])) : `Response ${resp.i + 1}`}</h2>
+      <p class="meta" dir="ltr">Submitted ${esc(new Date(r.at).toLocaleString())}${g ? ` · Score ${g.score} / ${g.total}` : ''}</p>
+    </div>
+    ${groups.filter(x => x.qs.length).map(x => `${x.head ? `<h4 class="iv-sec ${dv}">${esc(x.head)}</h4>` : ''}
+    <dl class="iv">${x.qs.map(q => { const v = r.answers[q.id];
+      return `<div class="iv-item${q.type === 'paragraph' || (q.type === 'checkbox' && q.options?.length === 1) ? ' wide' : ''}"><dt class="${q === EMAIL_Q ? '' : dv}">${esc(respLabel(q))}</dt><dd class="${q === EMAIL_Q ? '' : dv}">${value(q, v)}</dd></div>`; }).join('')}</dl>`).join('')}
+  </section>`;
 }
 
 app.addEventListener('click', e => {

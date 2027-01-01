@@ -1479,7 +1479,7 @@ const TEMPLATES = [{
     TSEC('ބައިވެރިވާ ފަރާތުގެ މަޢުލޫމާތު', { newPage: false }),
     TQ('short', 'ފުރިހަމަ ނަން', { desc: 'އައި.ޑީ ކާޑުގައި ވާގޮތަށް', required: true }),
     TQ('short', 'އައި.ޑީ ކާޑު ނަންބަރު', { half: true, required: true, latin: true, ...MATCH('A\\d{6}', 'ރަނގަޅު އައި.ޑީ ކާޑު ނަންބަރެއް ލިޔުއްވާ (މިސާލު: A123456)') }),
-    TQ('radio', 'ޖިންސު', { half: true, options: ['އަންހެން', 'ފިރިހެން'], choiceCols: 2, required: true }),
+    TQ('radio', 'ޖިންސު', { half: true, options: ['އަންހެން', 'ފިރިހެން'], choiceCols: 2, required: true, xlCenter: true }),
     TQ('radio', 'އަޅުގަނޑަކީ ށ. މާއުނގޫދޫގައި ...', { id: 'tpl-q-local', options: ['ރަށްވެހިވެފައިވާ ފަރާތެއް\n(ދާއިމީ އެޑްރެސް: ށ. މާއުނގޫދޫ)', 'ދިރިއުޅެމުންދާ ފަރާތެއް'], required: true }),
     // Residents' permanent address and everyone's current address start as ށ. މާއުނގޫދޫ, still editable.
     TQ('multi', 'ދާއިމީ އެޑްރެސް', { ...ADDR, required: true, copyFrom: { q: 'tpl-q-local', from: { 0: { value: HERE } } } }),
@@ -3484,7 +3484,7 @@ async function responseRows() {
   const qs = answerCols(f, responses);
   const quiz = opts(f).quiz;
   const score = r => { const g = grade(f, r.answers); return [`${g.score} / ${g.total}`]; };
-  return { f, rows: [['Timestamp', ...(quiz ? ['Score'] : []), ...qs.map(qLabel)],
+  return { f, qs, responses, quiz, rows: [['Timestamp', ...(quiz ? ['Score'] : []), ...qs.map(qLabel)],
     ...responses.map(r => [new Date(r.at).toLocaleString(), ...(quiz ? score(r) : []), ...qs.map(q => cellText(q, r.answers[q.id]))])] };
 }
 const dlName = f => f.settings?.exportName || plain(f.title) || 'responses'; // a form can name its downloads
@@ -3501,11 +3501,33 @@ async function downloadCSV() {
 }
 
 // Excel download: one sheet, a bold teal heading row that stays in view and filters, columns sized to their text,
-// right to left in Faruma for Dhivehi forms. Every cell is text, so ID and phone numbers keep their form.
+// right to left in Faruma for Dhivehi forms. The timestamp and dates are real dates (dd/mm/yyyy); Latin answers (ID card and
+// phone numbers) and one-box declarations ("Yes") are centred in Times New Roman, phone numbers as numbers; q.xlCenter centres a column.
 async function downloadXLSX() {
   const got = await responseRows();
   if (!got) return;
-  const { f, rows } = got, dv = f.lang === 'dv';
+  const { f, rows, qs, responses, quiz } = got, dv = f.lang === 'dv';
+  const day = d => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5 + 25569; // Excel's day number
+  const XF = { text: 2, latin: 3, num: 4, date: 5, time: 6, center: 7, link: 8 };
+  // The cell for column k of response i: [style, number or null].
+  const kind = (i, k) => {
+    const r = responses[i - 1], q = qs[k - 1 - (quiz ? 1 : 0)];
+    if (k === 0) { const t = new Date(r.at); return [XF.time, (t - t.getTimezoneOffset() * 6e4) / 864e5 + 25569]; }
+    if (!q) return [XF.text];
+    const v = r.answers[q.id], d = q.type === 'date' && has(v) && parseDate(v, q.fmt || DEF_FMT.date);
+    if (d) return [XF.date, day(d)];
+    if (q.type === 'file' && safeSrc(v?.url)) return [XF.link, null, new URL(v.url, location.href).href, whoOf(f, r) || v.name];
+    if (q.latin) return /^[1-9]\d{0,14}$/.test(rows[i][k]) ? [XF.num, +rows[i][k]] : [XF.latin];
+    if (q.type === 'checkbox' && q.options?.length === 1) return [XF.latin];
+    return [q.xlCenter ? XF.center : XF.text];
+  };
+  const cell = (i, k, v) => {
+    if (!i) return `<c r="${col(k)}1" t="inlineStr" s="1"><is><t xml:space="preserve">${x(v)}</t></is></c>`;
+    const [st, n, url, name] = kind(i, k), q2 = s => String(s).replace(/"/g, '""');
+    // An upload: the responder's name, linking to the file.
+    if (url) return `<c r="${col(k)}${i + 1}" t="str" s="${st}"><f>${x(`HYPERLINK("${q2(url)}","${q2(name)}")`)}</f><v>${x(name)}</v></c>`;
+    return n != null ? `<c r="${col(k)}${i + 1}" s="${st}"><v>${n}</v></c>` : `<c r="${col(k)}${i + 1}" t="inlineStr" s="${st}"><is><t xml:space="preserve">${x(v)}</t></is></c>`;
+  };
   const x = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '');
   const col = n => (n >= 26 ? col(Math.floor(n / 26) - 1) : '') + String.fromCharCode(65 + n % 26);
   const width = k => Math.min(50, Math.max(10, ...rows.map(r => Math.max(...String(r[k]).split('\n').map(l => l.length)) + 2)));
@@ -3513,16 +3535,19 @@ async function downloadXLSX() {
   const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"${dv ? ' rightToLeft="1"' : ''}><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
 <cols>${rows[0].map((_, k) => `<col min="${k + 1}" max="${k + 1}" width="${width(k)}" customWidth="1"/>`).join('')}</cols>
-<sheetData>${rows.map((r, i) => `<row r="${i + 1}">${r.map((v, k) => `<c r="${col(k)}${i + 1}" t="inlineStr" s="${i ? 2 : 1}"><is><t xml:space="preserve">${x(v)}</t></is></c>`).join('')}</row>`).join('')}</sheetData>
+<sheetData>${rows.map((r, i) => `<row r="${i + 1}">${r.map((v, k) => cell(i, k, v)).join('')}</row>`).join('')}</sheetData>
 <autoFilter ref="A1:${last}"/></worksheet>`;
   const font = dv ? 'Faruma' : 'Calibri';
   const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-<fonts count="2"><font><sz val="11"/><name val="${font}"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="${font}"/></font></fonts>
+<numFmts count="2"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/><numFmt numFmtId="165" formatCode="dd/mm/yyyy hh:mm"/></numFmts>
+<fonts count="4"><font><sz val="11"/><name val="${font}"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="${font}"/></font><font><sz val="11"/><name val="Times New Roman"/></font><font><u/><sz val="11"/><color rgb="FF0563C1"/><name val="${font}"/></font></fonts>
 <fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0D6666"/></patternFill></fill></fills>
 <borders count="2"><border/><border><left style="thin"><color rgb="FFD9D9D9"/></left><right style="thin"><color rgb="FFD9D9D9"/></right><top style="thin"><color rgb="FFD9D9D9"/></top><bottom style="thin"><color rgb="FFD9D9D9"/></bottom></border></borders>
 <cellStyleXfs count="1"><xf/></cellStyleXfs>
-<cellXfs count="3"><xf/><xf fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"${dv ? ' readingOrder="2"' : ''}/></xf><xf borderId="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"${dv ? ' readingOrder="2"' : ''}/></xf></cellXfs>
+<cellXfs count="9"><xf/><xf fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"${dv ? ' readingOrder="2"' : ''}/></xf><xf borderId="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"${dv ? ' readingOrder="2"' : ''}/></xf>${
+  [[0, 'center'], [1, 'center'], [164, ''], [165, '']].map(([fmt, h]) => `<xf numFmtId="${fmt}" fontId="2" borderId="1" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment${h ? ` horizontal="${h}"` : ''} vertical="top" readingOrder="1"/></xf>`).join('')
+}<xf borderId="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="top" wrapText="1"${dv ? ' readingOrder="2"' : ''}/></xf><xf fontId="3" borderId="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"${dv ? ' readingOrder="2"' : ''}/></xf></cellXfs>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>`;
   const files = {

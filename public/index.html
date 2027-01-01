@@ -691,6 +691,13 @@ th{color:var(--teal-800)}
 .resp-nav select.dv{direction:rtl}
 .resp-nav .of{white-space:nowrap;margin-inline:6px}
 .resp-nav .sp{flex:1;display:flex;justify-content:flex-end}
+.ind-nav{justify-content:flex-start;gap:10px}
+.resp-go{width:64px;text-align:center;font:inherit;font-size:18px;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:6px 4px;background:none;-moz-appearance:textfield}
+.resp-go::-webkit-inner-spin-button,.resp-go::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.resp-go:focus{outline:none;border-bottom:2px solid var(--teal-700)}
+.ind-nav .of{font-size:18px;margin-inline:0 4px}
+.ind-acts{display:flex;gap:8px;margin-top:14px}
+.ind-acts [data-act=resp-del]:hover{color:var(--danger);background:#fbe9e7}
 .resp-nav [data-act=resp-del]:hover{color:var(--danger);background:#fbe9e7}
 .icon-btn:disabled{opacity:.35;cursor:default;background:none}
 /* one response: name and time, then label/answer pairs under the form's sections */
@@ -3290,13 +3297,13 @@ function individualView(f, qs, list) {
   const who = whoOf(f, r);
   const value = (q, v) => !has(v) ? '<span class="iv-none">—</span>' : q.type === 'file' ? fileChip(v, who) : `<span>${esc(showAns(q, v))}</span>${ageTag(q, v)}`;
   return `<section class="card resp-card">
-    <div class="resp-nav">
-      <span class="sp"></span>
+    <div class="resp-nav ind-nav">
       <button class="icon-btn" data-act="resp-prev" aria-label="Previous response" ${resp.i ? '' : 'disabled'}>${PREV}</button>
-      <span class="of">${resp.i + 1} of ${list.length}</span>
+      <input class="resp-go" type="number" inputmode="numeric" min="1" max="${list.length}" value="${resp.i + 1}" data-act="resp-go" aria-label="Response number">
+      <span class="of">of ${list.length}</span>
       <button class="icon-btn" data-act="resp-next" aria-label="Next response" ${resp.i < list.length - 1 ? '' : 'disabled'}>${NEXT}</button>
-      <span class="sp">${isPreschool(f) ? btn('resp-pdf', 'Download as PDF', ICONS.pdf) : ''}${btn('resp-del', 'Delete response', ICONS.del)}</span>
     </div>
+    <div class="ind-acts">${isPreschool(f) ? btn('resp-pdf', 'Download as PDF', ICONS.pdf) : ''}${btn('resp-del', 'Delete response', ICONS.del)}</div>
   </section>
   <section class="card resp-card ind ${dv ? 'rc-dv' : ''}"${rtlAttr(f)}>
     <div class="ind-top">
@@ -3332,6 +3339,8 @@ async function deleteResponse() {
 }
 app.addEventListener('change', e => {
   if (e.target.matches('[data-act=resp-q]')) { resp.q = +e.target.value; rerenderResponses(); }
+  // Typing a response number (then Enter, or leaving the box) jumps to it; out-of-range numbers go to the nearest end.
+  if (e.target.matches('[data-act=resp-go]')) { const n = Math.round(+e.target.value); resp.i = Math.max(0, Math.min(resp.list.length - 1, (n || resp.i + 1) - 1)); rerenderResponses(); }
   if (e.target.matches('[data-act=resp-fq]')) { resp.fq = e.target.value; resp.fv = 0; rerenderResponses(); }
   if (e.target.matches('[data-act=resp-fv]')) { resp.fv = +e.target.value; rerenderResponses(); }
 });

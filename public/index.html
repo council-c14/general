@@ -1515,7 +1515,7 @@ async function renderEditor(tab) {
             <button data-act="del-form" data-id="${f.id}">${ICONS.del}Delete form</button>
           </div>
         </details>
-        <a class="btn ghost small" href="#/preview/${f.id}">Preview</a>
+        <a class="icon-btn" href="#/preview/${f.id}" title="Preview" aria-label="Preview">${ICONS.eye}</a>
         ${pubBtn(f)}
       </div>
     </header>`, tab === 'questions' ? `${paletteHTML()}<main/><aside class="props"></aside>` : '');

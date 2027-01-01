@@ -1,0 +1,20 @@
+# One-off: write the Quran competition form's updated version from ops/form.json. Remove once done.
+name: Form ops
+on: workflow_dispatch
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: a57a4a60795335f84f403329c7316517
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          node -e '
+            const f = require("./ops/form.json");
+            const q = s => "\x27" + s.replace(/\x27/g, "\x27\x27") + "\x27";
+            require("fs").writeFileSync("update.sql",
+              `UPDATE forms SET data = ${q(JSON.stringify(f))}, updated_at = ${q(new Date().toISOString())} WHERE id = ${q(f.id)};`);
+          '
+          npx -y wrangler@3 d1 execute council-forms --remote --file update.sql

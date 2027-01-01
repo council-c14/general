@@ -343,7 +343,8 @@ h1.dv.eam,h2.dv.eam{font-size:26px}
 /* A block's button to a template file, such as a rules PDF */
 .choice > span{white-space:pre-line} /* line breaks typed in an option show */
 .block-link{display:inline-block;margin-top:12px;text-decoration:none}
-.card .btn.block-link{font-size:15px;padding:8px 16px}
+.card .btn.block-link{display:inline-flex;align-items:center;gap:8px;font-size:15px;padding:8px 16px}
+.block-link svg{flex:none;width:18px;height:18px;fill:currentColor}
 /* Title on the right, button on the left, one row */
 .card.block.has-link{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .has-link .block-link{margin-top:0;flex:none}
@@ -573,7 +574,7 @@ input[type=radio]:focus-visible,input[type=checkbox]:focus-visible{outline:3px s
 .lc-name{font-weight:600}
 .choices{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));column-gap:16px}
 .choices > .other{grid-column:1/-1} /* room for the typed answer */
-@media (max-width:600px){.choices{grid-template-columns:repeat(min(var(--n),2),minmax(0,1fr))}}
+@media (max-width:600px){.choices{grid-template-columns:repeat(min(var(--n),var(--m,2)),minmax(0,1fr))}} /* --m: a question's own column count on phones */
 .link.add-other{margin-inline-start:16px}
 .choice.other .other-text,.answer > .other-text{flex:1;min-width:0;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:4px 2px;margin-top:-4px}
 .answer > .other-text{display:block;width:100%;margin-top:10px}
@@ -1394,11 +1395,12 @@ const TEMPLATES = [{
     // Ooredoo and Dhiraagu mobiles: 7 digits starting 7 or 9
     TQ('short', 'ފޯނު ނަންބަރު', { half: true, required: true, latin: true, ...MATCH('[79]\\d{6}', 'ރަނގަޅު ފޯނު ނަންބަރެއް ލިޔުއްވާ (މިސާލު: 7123456)') }),
     TSEC('ބައިވެރިވާ ބައި', { newPage: false }),
-    TQ('radio', 'ބައިވެރިވާ ގޮފި', { half: true, options: ['ބަލައިގެން ކިޔެވުން', 'ނުބަލާ ކިޔެވުން'], choiceCols: 2, required: true }),
-    TQ('radio', 'އިޚްތިޔާރުކުރާ ކޮޅު', { half: true, options: ['ފެށޭކޮޅު', 'ނިމޭކޮޅު'], choiceCols: 2, required: true }),
     TQ('dropdown', 'އުމުރުފުރާ', { options: ['6 އަހަރުން ދަށް', '7 އަހަރާއި 9 އަހަރާ ދެމެދު', '10 އަހަރާއި 12 އަހަރާ ދެމެދު', '13 އަހަރާއި 16 އަހަރާ ދެމެދު', '17 އަހަރާއި 25 އަހަރާ ދެމެދު', '26 އަހަރުން މަތި'], required: true,
       ages: { q: 'tpl-q-dob', bands: [[0, 6], [7, 9], [10, 12], [13, 16], [17, 25], [26, 200]], msg: 'ތިޔަ ނެންގެވި އުމުރުފުރާ ތިޔަ ފަރާތުގެ އުމުރާ ދިމާނުވޭ!' } }),
+    TQ('radio', 'ބައިވެރިވާ ގޮފި', { half: true, options: ['ބަލައިގެން ކިޔެވުން', 'ނުބަލާ ކިޔެވުން'], choiceCols: 2, mobileCols: 1, required: true }),
+    TQ('radio', 'އިޚްތިޔާރުކުރާ ކޮޅު', { half: true, options: ['ފެށޭކޮޅު', 'ނިމޭކޮޅު'], choiceCols: 2, required: true }),
     TSEC('އިޤުރާރު', { newPage: false }),
+    TQ('file', 'ބައިވެރިވާ ފަރާތުގެ އައި.ޑީ ކާޑު', { accept: PAPERS, button: 'އަޕްލޯޑު' }),
     TQ('checkbox', 'އިޤުރާރު', { options: ['މި ފޯމުގައި ބަޔާންކުރެވިފައިވާ އެންމެހާ މަޢުލޫމާތަކީ ޞައްޙަ ތެދު މަޢުލޫމާތުކަމަށް އަޅުގަނޑު އިޤުރާރުވެ އެއްބަސްވަމެވެ.\nއަދި މި ފޯމުގައި ދޮގު ނުވަތަ ޞައްޙަ ނޫން އެއްވެސް މަޢުލޫމާތެއް ފޯރުކޮށްދީފައިވާކަމަށް ސާބިތުވެއްޖެނަމަ އަޅުގަނޑު މި މުބާރާތުން ޑިސްކޮލިފައި ކުރެވޭނެކަން ޤަބޫލުކުރަމެވެ.'], required: true }),
   ],
 }];
@@ -2514,7 +2516,7 @@ function itemHTML(q, fold = false, pre = '') {
       ${q.text || q.textDv ? localized(f, 'div', q.text, q.textDv, `q-label ${headCls(q, 'font', q.type === 'section' ? 'eamaan' : 'faruma')}`, '', clean) : ''}
       ${!sec && (q.desc || q.descDv) ? localized(f, 'div', q.desc, q.descDv, `desc ${justCls(q.justify)}`, '', clean) : ''}
       ${media}
-      ${safeSrc(q.link?.href) ? `<a class="btn primary small dv block-link" href="${esc(safeSrc(q.link.href))}" target="_blank" rel="noopener">${esc(q.link.label)}</a>` : ''}
+      ${safeSrc(q.link?.href) ? `<a class="btn primary small dv block-link" href="${esc(safeSrc(q.link.href))}" target="_blank" rel="noopener">${ICONS.eye}${esc(q.link.label)}</a>` : ''}
       ${fold ? `<span class="fold-btn" aria-hidden="true">${ICONS.fold}</span>` : ''}
     </section>${sec && !fold ? secDesc(q) : ''}`;
 }
@@ -2528,7 +2530,7 @@ function answerHTML(q, pre = '') {
       <div class="dd-list">${labels.map((l, j) => l === null ? '' : `<label class="dd-opt${dvAttr ? ' dv' : ''}" data-j="${j}"><input type="radio" name="${name}" value="${esc(l)}" ${j === def ? 'checked' : ''}>${esc(l)}</label>`).join('')}${other
         ? `<label class="dd-opt${dvAttr ? ' dv' : ''}"><input type="radio" name="${name}" value="${OTHER}">${otherLabel(f)}</label>` : ''}</div></details>${other
         ? `<input type="text" class="other-text"${dvAttr} hidden aria-label="${otherLabel(f)}">` : ''}`;
-  const cols = html => q.choiceCols > 1 ? `<div class="choices" style="--n:${q.choiceCols}">${html}</div>` : html;
+  const cols = html => q.choiceCols > 1 ? `<div class="choices" style="--n:${q.choiceCols}${q.mobileCols ? `;--m:${+q.mobileCols}` : ''}">${html}</div>` : html;
   const inputs = {
     short: `<input type="text"${dvAttr} placeholder="${esc(q.placeholder)}" value="${esc(q.def)}">`,
     number: `<input type="text" class="num${dvAttr ? ' dvf' : ''}" inputmode="decimal" placeholder="${esc(q.placeholder)}" value="${esc(q.def)}">`,
@@ -2540,7 +2542,7 @@ function answerHTML(q, pre = '') {
     checkbox: cols(q.options.map((o, j) => choice(f, q, 'checkbox', o, j)).join('') + otherChoice(f, q, 'checkbox')),
     scale: `<div class="scale">${[1, 2, 3, 4, 5].map(n => `<label><input type="radio" name="${q.id}" value="${n}">${n}</label>`).join('')}</div>`,
     time: stampField('time', q.type === 'time' ? q : {}),
-    file: `<label class="file-field"><input type="file"${q.accept ? ` accept="${esc(q.accept)}"` : ''}><span class="btn ghost small file-btn ${dvAttr ? 'dv' : ''}">${ICONS.upload}${dvAttr ? 'ފައިލް ނަންގަވާ' : 'Choose file'}</span>
+    file: `<label class="file-field"><input type="file"${q.accept ? ` accept="${esc(q.accept)}"` : ''}><span class="btn ghost small file-btn ${dvAttr ? 'dv' : ''}">${ICONS.upload}${q.button ? esc(q.button) : dvAttr ? 'ފައިލް ނަންގަވާ' : 'Choose file'}</span>
       <span class="file-name ${dvAttr ? 'dv' : ''}" data-ph="${dvAttr ? 'އެއްވެސް ފައިލެއް ނަންގަވާފައި ނެތް' : 'No file chosen'}">${dvAttr ? 'އެއްވެސް ފައިލެއް ނަންގަވާފައި ނެތް' : 'No file chosen'}</span></label>`,
     // Signature: drawn on the pad, or a photo of one chosen instead; whichever came last is the answer.
     sign: `<div class="sign"><canvas class="sign-pad" width="600" height="300" aria-label="${dvAttr ? 'ސޮއި' : 'Signature pad'}"></canvas>

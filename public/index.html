@@ -511,7 +511,7 @@ input[type=radio]:focus-visible,input[type=checkbox]:focus-visible{outline:3px s
 .subtitle{color:var(--muted);font-size:24px;margin-top:4px}
 /* A heading split as "Event – Form name": both lines stay on one line, shrunk to fit by fitLines() from these sizes */
 .fill-head .one-line{white-space:nowrap;overflow:hidden}
-.fill-head h1.one-line.dv.eam{font-size:32px}
+.fill-head h1.one-line.dv.eam{font-size:30px}
 @media (max-width:600px){.subtitle{font-size:20px}}
 .kicker-input{display:block;width:100%;border:0;border-bottom:1px dashed var(--line);text-align:center;color:var(--muted);font-size:16px;padding:4px 0;outline:none;background:none}
 .answer .q-label{font-size:16px;font-weight:600;margin-bottom:12px}
@@ -2888,7 +2888,7 @@ function fitLines() {
   app.querySelectorAll('.one-line').forEach(el => {
     el.style.fontSize = '';
     const over = el.scrollWidth / el.clientWidth;
-    if (over > 1) el.style.fontSize = `${Math.floor(parseFloat(getComputedStyle(el).fontSize) / over * 0.98 * 10) / 10}px`;
+    if (over > 1) el.style.fontSize = `${Math.floor(parseFloat(getComputedStyle(el).fontSize) / over * (el.tagName === 'H1' ? 0.93 : 0.98) * 10) / 10}px`;
   });
 }
 document.fonts?.ready.then(fitLines);

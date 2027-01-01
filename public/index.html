@@ -39,12 +39,18 @@ body{
 /* Preschool form printout (Save as PDF): the council's paper form as each page, with the answers printed where they belong. */
 #print{display:none}
 @page{size:A4;margin:0}
+@page response{margin:15mm}
 @media print{
   html,body{background:#fff!important;display:block;min-height:0}
   body > :not(#print){display:none!important}
   #print{display:block}
 }
-#print{font-family:Faruma,system-ui,sans-serif;font-size:10.5pt;color:#0b2a8c;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#print.plain{page:response;font-family:"Segoe UI",system-ui,Roboto,Arial,sans-serif;font-size:11pt;color:var(--ink)}
+#print.plain > h1{font-size:18pt;margin:0 0 4mm;color:var(--teal-800);text-align:center}
+#print.plain > h1.dv{font-family:"Mv Eamaan XP",Faruma,sans-serif;font-weight:400}
+#print.plain .card{border:0;box-shadow:none;padding:0;margin:0}
+#print.plain .iv-item{break-inside:avoid}
+#print:not(.plain){font-family:Faruma,system-ui,sans-serif;font-size:10.5pt;color:#0b2a8c;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 #print .pp{position:relative;width:210mm;height:297mm;overflow:hidden;break-after:page}
 #print .pp:last-child{break-after:auto}
 #print .pp > img{position:absolute;inset:0;width:100%;height:100%}
@@ -1766,6 +1772,7 @@ function settingsHTML() {
 
 const barTitle = f => plain(f.title) || plain(f.titleDv) || untitled(f);
 const ICONS = {
+  print: svg('M16 8V5H8v3H6V3h12v5h-2ZM4 10h16-16Zm14 2.5q.425 0 .713-.288T19 11.5q0-.425-.288-.713T18 10.5q-.425 0-.713.288T17 11.5q0 .425.288.713T18 12.5ZM16 19v-4H8v4h8Zm2 2H6v-4H2v-6q0-1.275.875-2.138T5 8h14q1.275 0 2.138.863T22 11v6h-4v4Zm2-6v-4q0-.425-.288-.713T19 10H5q-.425 0-.713.288T4 11v4h2v-2h12v2h2Z'),
   pdf: svg('M8 16h8v-2H8v2Zm0-4h8v-2H8v2Zm-2 10q-.825 0-1.413-.588T4 20V4q0-.825.588-1.413T6 2h8l6 6v12q0 .825-.588 1.413T18 22H6Zm7-13V4H6v16h12V9h-5Z'),
   font: svg('M9.93 13.5h4.14L12 7.98 9.93 13.5zM20 2H4c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-4.05 16.5l-1.14-3H9.17l-1.12 3H5.96l5.11-13h1.86l5.11 13h-2.09z'),
   check: svg('M9.55 18l-5.7-5.7 1.425-1.425L9.55 15.15l9.175-9.175L20.15 7.4z'),
@@ -3300,7 +3307,7 @@ function individualView(f, qs, list) {
       <input class="resp-go" type="number" inputmode="numeric" min="1" max="${list.length}" value="${resp.i + 1}" data-act="resp-go" aria-label="Response number">
       <span class="of">of ${list.length}</span>
       <button class="icon-btn" data-act="resp-next" aria-label="Next response" ${resp.i < list.length - 1 ? '' : 'disabled'}>${NEXT}</button>
-      <span class="sp">${isPreschool(f) ? btn('resp-pdf', 'Download as PDF', ICONS.pdf) : ''}${btn('resp-del', 'Delete response', ICONS.del)}</span>
+      <span class="sp">${isPreschool(f) ? btn('resp-pdf', 'Download as PDF', ICONS.pdf) : btn('resp-print', 'Print response', ICONS.print)}${btn('resp-del', 'Delete response', ICONS.del)}</span>
     </div>
   </section>
   <section class="card resp-card ind ${dv ? 'rc-dv' : ''}"${rtlAttr(f)}>
@@ -3323,8 +3330,19 @@ app.addEventListener('click', e => {
   if (b.dataset.act === 'resp-next') resp[key]++;
   if (b.dataset.act === 'resp-del') return deleteResponse();
   if (b.dataset.act === 'resp-pdf') return printPreschool(current, [resp.list[resp.i]]);
+  if (b.dataset.act === 'resp-print') return printResponse();
   rerenderResponses();
 });
+// Prints the response on screen, under the form's title, with the browser's print dialog.
+async function printResponse() {
+  let area = document.getElementById('print');
+  if (!area) { document.body.insertAdjacentHTML('beforeend', '<div id="print"></div>'); area = document.getElementById('print'); }
+  area.className = 'plain';
+  area.innerHTML = `<h1 class="${current.lang === 'dv' ? 'dv' : ''}" dir="auto">${esc(plain(current.title))}</h1>${app.querySelector('.resp-card.ind').outerHTML}`;
+  await document.fonts.ready;
+  window.print();
+  area.className = '';
+}
 async function deleteResponse() {
   const r = resp.list[resp.i];
   if (!confirm(`Delete response ${resp.i + 1}? This cannot be undone.`)) return;

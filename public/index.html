@@ -609,6 +609,8 @@ input[type=radio]:focus-visible,input[type=checkbox]:focus-visible{outline:3px s
 /* Clear form's question: bold; Yes outlined in red, No filled green */
 .clear-q{font-weight:700}
 .btn.clear-yes{color:var(--danger);border-color:var(--danger)}
+.clear-foot{gap:20px;justify-content:center;margin-top:22px}
+.clear-foot .btn{flex:0 1 140px;text-align:center}
 .sign-pad{display:block;width:100%;max-width:600px;aspect-ratio:2/1;border:1.5px dashed var(--line);border-radius:10px;background:#fff;touch-action:none;cursor:crosshair}
 .sign-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px}
 .thanks{text-align:center;padding:40px 24px}
@@ -2253,7 +2255,7 @@ app.addEventListener('click', e => {
     case 'clear-form': { // asks first, then clears every answer and the saved draft
       const form = btn.form, dv = current.lang === 'dv' ? 'dv' : '';
       clearDialog.innerHTML = `<form method="dialog"${dv && ' dir="rtl"'}><p class="clear-q ${dv}">${dv ? 'ފޯމުގައިވާ ހުރިހާ މަޢުލޫމާތެއް ފުހެލަން ބޭނުންތޯ؟' : 'Clear all the information in this form?'}</p>
-        <div class="lang-foot"><button class="btn primary small ${dv}" value="">${dv ? 'ނޫނެކެވެ' : 'No'}</button>&nbsp;<button class="btn ghost small clear-yes ${dv}" value="yes">${dv ? 'އާންޏެކެވެ' : 'Yes, clear'}</button></div></form>`;
+        <div class="lang-foot clear-foot"><button class="btn primary small ${dv}" value="">${dv ? 'ނޫނެކެވެ' : 'No'}</button><button class="btn ghost small clear-yes ${dv}" value="yes">${dv ? 'އާންޏެކެވެ' : 'Yes, clear'}</button></div></form>`;
       clearDialog.returnValue = '';
       clearDialog.onclose = () => { if (clearDialog.returnValue === 'yes') form.reset(); };
       return clearDialog.showModal();

@@ -377,6 +377,8 @@ main{width:min(760px,calc(100% - 32px));margin:24px auto;flex:1}
 .btn.primary:hover{background:var(--teal-800)}
 .btn.ghost{background:#fff;color:var(--teal-700);border:1px solid var(--line)}
 .btn.ghost:hover{border-color:var(--teal-700)}
+.btn.icon-only{display:inline-flex;align-items:center;justify-content:center;padding:5px 12px} /* an outlined button holding just an icon (Preview) */
+.btn.icon-only svg{width:20px;height:20px;fill:currentColor}
 .btn.light{background:#fff;color:var(--teal-800)}
 .link{background:none;border:0;color:var(--teal-700);font-weight:600;cursor:pointer;padding:8px 2px;font-size:14px}
 /* Dhivehi forms: "+ Add option / row / column" sit on the left, reading "+ Add …" */
@@ -1294,7 +1296,7 @@ async function renderHome() {
       <div class="meta">${isUnpub(f.id) ? 'Not published · ' : ''}${f.questions.filter(isQuestion).length} question${f.questions.filter(isQuestion).length === 1 ? '' : 's'} · ${f.responseCount} response${f.responseCount === 1 ? '' : 's'}</div>
       <div class="actions">
         <a class="btn ghost small" href="#/responses/${f.id}">Responses</a>
-        <a class="btn ghost small" href="#/preview/${f.id}">Preview</a>
+        <a class="btn ghost small icon-only" href="#/preview/${f.id}" title="Preview" aria-label="Preview">${ICONS.eye}</a>
         <button class="btn ghost small" data-act="del-form" data-id="${f.id}">Delete</button>
       </div>
     </article>`;
@@ -1515,7 +1517,7 @@ async function renderEditor(tab) {
             <button data-act="del-form" data-id="${f.id}">${ICONS.del}Delete form</button>
           </div>
         </details>
-        <a class="icon-btn" href="#/preview/${f.id}" title="Preview" aria-label="Preview">${ICONS.eye}</a>
+        <a class="btn ghost small icon-only" href="#/preview/${f.id}" title="Preview" aria-label="Preview">${ICONS.eye}</a>
         ${pubBtn(f)}
       </div>
     </header>`, tab === 'questions' ? `${paletteHTML()}<main/><aside class="props"></aside>` : '');

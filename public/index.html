@@ -39,13 +39,12 @@ body{
 /* Preschool form printout (Save as PDF): the council's paper form as each page, with the answers printed where they belong. */
 #print{display:none}
 @page{size:A4;margin:0}
-@page response{margin:15mm}
 @media print{
   html,body{background:#fff!important;display:block;min-height:0}
   body > :not(#print){display:none!important}
   #print{display:block}
 }
-#print.plain{page:response;font-family:"Segoe UI",system-ui,Roboto,Arial,sans-serif;font-size:11pt;color:var(--ink)}
+#print.plain{font-family:"Segoe UI",system-ui,Roboto,Arial,sans-serif;font-size:11pt;color:var(--ink)}
 #print.plain > h1{font-size:18pt;margin:0 0 4mm;color:var(--teal-800);text-align:center}
 #print.plain > h1.dv{font-family:"Mv Eamaan XP",Faruma,sans-serif;font-weight:400}
 #print.plain .card{border:0;box-shadow:none;padding:0;margin:0}
@@ -3338,10 +3337,15 @@ async function printResponse() {
   let area = document.getElementById('print');
   if (!area) { document.body.insertAdjacentHTML('beforeend', '<div id="print"></div>'); area = document.getElementById('print'); }
   area.className = 'plain';
+  pageMargin('15mm');
   area.innerHTML = `<h1 class="${current.lang === 'dv' ? 'dv' : ''}" dir="auto">${esc(plain(current.title))}</h1>${app.querySelector('.resp-card.ind').outerHTML}`;
   await document.fonts.ready;
-  window.print();
-  area.className = '';
+  window.print(); // phones return before printing, so the print area is left as it is until the next print
+}
+// The page margin for the next print: none for the preschool form (drawn on the full page), some for a response.
+function pageMargin(m) {
+  const el = document.getElementById('page-margin') || document.head.appendChild(Object.assign(document.createElement('style'), { id: 'page-margin' }));
+  el.textContent = `@page{size:A4;margin:${m}}`;
 }
 async function deleteResponse() {
   const r = resp.list[resp.i];
@@ -3434,6 +3438,8 @@ function preschoolHTML(f, r) {
 async function printPreschool(f, list) {
   let area = document.getElementById('print');
   if (!area) { document.body.insertAdjacentHTML('beforeend', '<div id="print" dir="rtl" lang="dv"></div>'); area = document.getElementById('print'); }
+  area.className = '';
+  pageMargin('0');
   area.innerHTML = (await Promise.all(list.map(async r => preschoolHTML(f, r) + await attachmentsHTML(f, r)))).join('');
   await Promise.all([document.fonts.ready, ...[...area.querySelectorAll('img')].map(i => i.complete || new Promise(ok => { i.onload = i.onerror = ok; }))]);
   const title = document.title; // the PDF's file name

@@ -2893,13 +2893,16 @@ const THAANA = {
   Q: 'ޤ', W: 'ޢ', E: 'ޭ', R: 'ޜ', T: 'ޓ', Y: 'ޠ', U: 'ޫ', I: 'ީ', O: 'ޯ', P: '÷', A: 'ާ', S: 'ށ', D: 'ޑ', F: 'ﷲ', G: 'ޣ', H: 'ޙ',
   J: 'ޛ', K: 'ޚ', L: 'ޅ', Z: 'ޡ', X: 'ޘ', C: 'ޝ', V: 'ޥ', B: 'ޞ', N: 'ޏ', M: 'ޟ', ',': '،', ';': '؛', '?': '؟',
 };
+// A fili with no akuru before it (a word's first letter, or after another fili) would show as nothing: alifu carries it (a → އަ).
+const carry = t => t.replace(/[A-Za-z,;?]/g, c => THAANA[c]).replace(/(^|[^\u0780-\u07a5\u07b1])(?=[\u07a6-\u07b0])/g, '$1އ');
 function toThaana(el) {
-  const v = el.value.replace(/[A-Za-z,;?]/g, c => THAANA[c]);
+  const v = carry(el.value);
   if (v === el.value) return;
-  const at = el.selectionStart; // one character for one, so the caret stays put
+  const at = carry(el.value.slice(0, el.selectionStart)).length; // the caret moves past any alifu put in before it
   el.value = v;
   el.setSelectionRange(at, at);
 }
+console.assert(carry('a') === 'އަ' && carry('hava') === 'ހަވަ' && carry('ba wi') === 'ބަ އި' && carry('baai') === 'ބައައި' && carry('ހަ') === 'ހަ', 'carry: a fili with no akuru gets alifu');
 function markThaana(form) {
   if (!current.settings?.thaanaKeys) return;
   current.questions.filter(q => !q.latin).forEach(q => form.querySelectorAll(`[data-qid="${q.id}"] :is(input[type=text]:not(.date-text):not(.num), textarea)`)

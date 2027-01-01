@@ -438,6 +438,9 @@ input[type=radio]:focus-visible,input[type=checkbox]:focus-visible{outline:3px s
 /* the rules button (a block's link) in the form's green */
 .fill.islamic .block-link{display:inline-flex;align-items:center;gap:8px;background:var(--teal-700);color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.18)}
 .fill.islamic .block-link:hover{background:var(--teal-800)}
+.fill.islamic .block-link{transition:transform .15s cubic-bezier(.3,1.6,.5,1)} /* presses in, springs back */
+.fill.islamic .block-link:active{transform:scale(.93)}
+@media (prefers-reduced-motion:reduce){.fill.islamic .block-link{transition:none}}
 /* answer boxes edged in the stars' golden brown */
 .fill.islamic .answer :is(input[type=text],input[type=email],input[type=date],input[type=time],textarea,select),.fill.islamic .dd > summary,.fill.islamic .dd-list{border-color:rgba(184,145,58,.5)}
 .fill.islamic .answer :is(input[type=text],input[type=email],input[type=date],input[type=time],textarea,select):focus{border-color:#8f6d24;box-shadow:0 0 0 3px #f3ead2}
@@ -850,6 +853,16 @@ const show = v => safeSrc(v?.url) ? `${v.name} (${location.origin}${v.url})`
   : Array.isArray(v) ? v.map(show).join(Array.isArray(v[0]) ? '; ' : ', ')
   : v && typeof v === 'object' ? addressText(v) ?? Object.entries(v).map(([k, x]) => `${k}: ${show(x)}`).join('; ')
   : (v ?? '');
+
+// Choice answers without an option's faded bracket note ("ރަށްވެހިވެފައިވާ ފަރާތެއް\n(...)" shows as its first line).
+const noNote = t => String(t ?? '').replace(/\n\([^\n]*\)/g, '');
+const showAns = (q, v) => ['radio', 'checkbox', 'dropdown'].includes(q.type) ? noNote(show(v)) : show(v);
+// Answer in a download: dates as dd/mm/yyyy, a one-option checkbox (a declaration) as Yes.
+function cellText(q, v) {
+  if (q.type === 'date' && v) { const d = parseDate(v, q.fmt || DEF_FMT.date); if (d) return fmtDate(d, 'dd/mm/yyyy'); }
+  if (q.type === 'checkbox' && q.options?.length === 1) return has(v) ? 'Yes' : '';
+  return showAns(q, v);
+}
 
 // Rich text (description, question text) is stored as HTML. clean() keeps only the
 // formatting the toolbar makes, so stored HTML can't run scripts for respondents.
@@ -1398,7 +1411,7 @@ const TEMPLATES = [{
   lang: 'dv',
   title: 'މާއުނގޫދޫ ރަންތަރި ޤުރުއާން މުބާރާތް 1448 – ބައިވެރިވުމަށް އެދޭ ފޯމު',
   description: '',
-  settings: { hideTags: true, navLeft: true, thaanaKeys: true, theme: 'islamic' },
+  settings: { hideTags: true, navLeft: true, thaanaKeys: true, theme: 'islamic', exportName: 'Ranthari quran mubaaraaiy 1448 - Participants list' },
   questions: () => [
     { ...newBlock('text'), text: 'މުބާރާތުގެ ގަވާއިދު', font: 'eamaan', link: { href: 'tpl/quran-1448-gavaaidhu.pdf', label: 'ބައްލަވާލައްވާ' } },
     TSEC('ބައިވެރިވާ ފަރާތުގެ މަޢުލޫމާތު', { newPage: false }),
@@ -1491,6 +1504,7 @@ async function renderEditor(tab) {
         <details class="more">
           <summary class="icon-btn" title="More" aria-label="More">${ICONS.more}</summary>
           <div class="menu">
+            <button data-act="xlsx">${ICONS.download}Download responses (Excel)</button>
             <button data-act="csv">${ICONS.download}Download responses (CSV)</button>
             ${isPreschool(f) ? `<button data-act="pdf">${ICONS.pdf}Download responses (PDF)</button>` : ''}
             <button data-act="del-form" data-id="${f.id}">${ICONS.del}Delete form</button>
@@ -2096,6 +2110,8 @@ app.addEventListener('change', e => {
     const sum = dd.querySelector('summary');
     sum.textContent = e.target.parentElement.textContent;
     sum.classList.remove('ph');
+    if (dd.closest('.fill.islamic') && !matchMedia('(prefers-reduced-motion: reduce)').matches) // the same small pop as the stars, with a gold glow
+      sum.animate([{ transform: 'scale(.96)' }, { transform: 'scale(1.03)', boxShadow: '0 0 0 4px #f3ead2' }, { transform: 'none' }], { duration: 350, easing: 'ease-out' });
     const other = dd.nextElementSibling?.matches('.other-text') && dd.nextElementSibling;
     if (other) { other.hidden = e.target.value !== OTHER; if (!other.hidden) other.focus(); }
     return dd.open = false;
@@ -2280,6 +2296,7 @@ app.addEventListener('click', e => {
       limitSummary();
       return publishDialog.showModal();
     case 'csv': return downloadCSV();
+    case 'xlsx': return downloadXLSX();
     case 'pdf': return downloadPDF();
     case 'again': return renderFill();
   }
@@ -2910,6 +2927,7 @@ function fitLines() {
 }
 document.fonts?.ready.then(fitLines);
 addEventListener('resize', fitLines);
+document.addEventListener('touchstart', () => {}, { passive: true }); // lets iPhones show :active (the rules button's press)
 function applyLogic(form) {
   syncCopies(form);
   current.questions.forEach(q => {
@@ -3085,7 +3103,7 @@ function respHTML() {
     <section class="card resp-head">
       <div class="resp-top">
         <h2>${plural(list.length, 'response')}</h2>
-        ${list.length ? btn('csv', 'Download responses (CSV)', ICONS.download) : ''}
+        ${list.length ? btn('xlsx', 'Download responses (Excel)', ICONS.download) + btn('csv', 'Download responses (CSV)', ICONS.download) : ''}
         ${list.length && isPreschool(f) ? btn('pdf', 'Download responses (PDF)', ICONS.pdf) : ''}
       </div>
       <label class="switch">Accepting responses <input type="checkbox" data-setting="accepting" ${current.accepting !== false ? 'checked' : ''}></label>
@@ -3110,7 +3128,7 @@ function filterBar(qs, fq, n, total) {
       <select data-act="resp-fq" aria-label="Filter by question"><option value="">Filter by: all responses</option>${fqs.map(q =>
         `<option value="${q.id}" ${q === fq ? 'selected' : ''}>${esc(qLabel(q))}</option>`).join('')}</select>
       ${fq ? `<select data-act="resp-fv" aria-label="Answer">${fq.options.map((o, j) =>
-        `<option value="${j}" ${j === resp.fv ? 'selected' : ''}>${esc(optLabel(fq, j))}</option>`).join('')}</select>
+        `<option value="${j}" ${j === resp.fv ? 'selected' : ''}>${esc(noNote(optLabel(fq, j)))}</option>`).join('')}</select>
       <p class="meta" style="margin:0">Showing ${n} of ${plural(total, 'response')}</p>` : ''}
     </div>
   </section>`;
@@ -3124,11 +3142,11 @@ function tally(vals) {
 }
 const ansList = (q, vals) => `<div class="ans-list">${q.type === 'file'
   ? vals.map(v => `<div class="ans">${safeSrc(v?.url) ? fileLink(v) : esc(show(v))}</div>`).join('')
-  : tally(vals.map(show)).map(([v, n]) => `<div class="ans"><span>${esc(v)}</span>${n > 1 ? `<span class="n">${n}</span>` : ''}</div>`).join('')}</div>`;
+  : tally(vals.map(v => showAns(q, v))).map(([v, n]) => `<div class="ans"><span>${esc(v)}</span>${n > 1 ? `<span class="n">${n}</span>` : ''}</div>`).join('')}</div>`;
 
 // Counts per choice, in the question's own order. Answers matching no option (old forms) are added after.
 function choiceCounts(q, vals) {
-  const labels = q.type === 'scale' || q.type === 'rating' ? ['1', '2', '3', '4', '5'] : q.options.map((o, j) => optLabel(q, j));
+  const labels = q.type === 'scale' || q.type === 'rating' ? ['1', '2', '3', '4', '5'] : q.options.map((o, j) => noNote(optLabel(q, j)));
   const counts = labels.map(() => 0);
   vals.flat().forEach(v => {
     let j = q.type === 'scale' || q.type === 'rating' ? labels.indexOf(String(v)) : optIndex(q, v);
@@ -3207,7 +3225,7 @@ function individualView(f, qs, list) {
     return `<section class="card resp-card">
       <h3 class="${q === EMAIL_Q ? '' : dv}">${esc(respLabel(q))}</h3>
       <div class="ans-list" style="margin-top:12px">${!has(v) ? '<p class="meta">No answer</p>'
-        : `<div class="ans">${safeSrc(v?.url) ? fileLink(v) : esc(show(v))}</div>`}</div>
+        : `<div class="ans">${safeSrc(v?.url) ? fileLink(v) : esc(showAns(q, v))}</div>`}</div>
     </section>`;
   }).join('')}`;
 }
@@ -3348,21 +3366,80 @@ async function downloadPDF() {
   printPreschool(current, responses);
 }
 
-async function downloadCSV() {
+// Rows for the downloads: a heading row, then one row per response.
+async function responseRows() {
   const f = withPlaceholders(current);
   const responses = await api(`forms/${f.id}/responses`).catch(() => { failed(); return null; });
-  if (!responses) return;
-  const cell = v => `"${String(show(v)).replace(/"/g, '""')}"`;
+  if (!responses) return null;
   const qs = answerCols(f, responses);
   const quiz = opts(f).quiz;
   const score = r => { const g = grade(f, r.answers); return [`${g.score} / ${g.total}`]; };
-  const lines = [['Timestamp', ...(quiz ? ['Score'] : []), ...qs.map(qLabel)].map(cell).join(',')];
-  responses.forEach(r => lines.push(
-    [new Date(r.at).toLocaleString(), ...(quiz ? score(r) : []), ...qs.map(q => r.answers[q.id])].map(cell).join(',')
-  ));
-  const url = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
-  Object.assign(document.createElement('a'), { href: url, download: `${plain(f.title) || 'responses'}.csv` }).click();
+  return { f, rows: [['Timestamp', ...(quiz ? ['Score'] : []), ...qs.map(qLabel)],
+    ...responses.map(r => [new Date(r.at).toLocaleString(), ...(quiz ? score(r) : []), ...qs.map(q => cellText(q, r.answers[q.id]))])] };
+}
+const dlName = f => f.settings?.exportName || plain(f.title) || 'responses'; // a form can name its downloads
+function saveBlob(blob, name) {
+  const url = URL.createObjectURL(blob);
+  Object.assign(document.createElement('a'), { href: url, download: name }).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+async function downloadCSV() {
+  const got = await responseRows();
+  if (!got) return;
+  const cell = v => `"${String(v).replace(/"/g, '""')}"`;
+  saveBlob(new Blob(['\ufeff' + got.rows.map(r => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }), `${dlName(got.f)}.csv`);
+}
+
+// Excel download: one sheet, a bold teal heading row that stays in view and filters, columns sized to their text,
+// right to left in Faruma for Dhivehi forms. Every cell is text, so ID and phone numbers keep their form.
+async function downloadXLSX() {
+  const got = await responseRows();
+  if (!got) return;
+  const { f, rows } = got, dv = f.lang === 'dv';
+  const x = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '');
+  const col = n => (n >= 26 ? col(Math.floor(n / 26) - 1) : '') + String.fromCharCode(65 + n % 26);
+  const width = k => Math.min(50, Math.max(10, ...rows.map(r => Math.max(...String(r[k]).split('\n').map(l => l.length)) + 2)));
+  const last = `${col(rows[0].length - 1)}${rows.length}`;
+  const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"${dv ? ' rightToLeft="1"' : ''}><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
+<cols>${rows[0].map((_, k) => `<col min="${k + 1}" max="${k + 1}" width="${width(k)}" customWidth="1"/>`).join('')}</cols>
+<sheetData>${rows.map((r, i) => `<row r="${i + 1}">${r.map((v, k) => `<c r="${col(k)}${i + 1}" t="inlineStr" s="${i ? 2 : 1}"><is><t xml:space="preserve">${x(v)}</t></is></c>`).join('')}</row>`).join('')}</sheetData>
+<autoFilter ref="A1:${last}"/></worksheet>`;
+  const font = dv ? 'Faruma' : 'Calibri';
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<fonts count="2"><font><sz val="11"/><name val="${font}"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="${font}"/></font></fonts>
+<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0D6666"/></patternFill></fill></fills>
+<borders count="2"><border/><border><left style="thin"><color rgb="FFD9D9D9"/></left><right style="thin"><color rgb="FFD9D9D9"/></right><top style="thin"><color rgb="FFD9D9D9"/></top><bottom style="thin"><color rgb="FFD9D9D9"/></bottom></border></borders>
+<cellStyleXfs count="1"><xf/></cellStyleXfs>
+<cellXfs count="3"><xf/><xf fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"${dv ? ' readingOrder="2"' : ''}/></xf><xf borderId="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"${dv ? ' readingOrder="2"' : ''}/></xf></cellXfs>
+<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+</styleSheet>`;
+  const files = {
+    '[Content_Types].xml': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>',
+    '_rels/.rels': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+    'xl/workbook.xml': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Responses" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">Responses!$A$1:$' + last.replace(/(\d+)$/, '$$$1') + '</definedName></definedNames></workbook>',
+    'xl/_rels/workbook.xml.rels': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
+    'xl/worksheets/sheet1.xml': sheet,
+    'xl/styles.xml': styles,
+  };
+  saveBlob(new Blob([zip(files)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `${dlName(f)}.xlsx`);
+}
+// A zip of text files, stored without compression (all an .xlsx needs).
+function zip(files) {
+  const enc = new TextEncoder(), crcT = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+  const crc = b => { let c = ~0; for (const x of b) c = crcT[(c ^ x) & 255] ^ (c >>> 8); return ~c >>> 0; };
+  const le = (n, len) => Array.from({ length: len }, (_, i) => (n >>> (8 * i)) & 255);
+  const local = [], central = []; let off = 0;
+  for (const [name, text] of Object.entries(files)) {
+    const nm = enc.encode(name), data = enc.encode(text), c = crc(data);
+    const common = [...le(20, 2), ...le(0x800, 2), ...le(0, 2), ...le(0, 4), ...le(c, 4), ...le(data.length, 4), ...le(data.length, 4), ...le(nm.length, 2), ...le(0, 2)];
+    local.push(new Uint8Array([...le(0x04034b50, 4), ...common]), nm, data);
+    central.push(new Uint8Array([...le(0x02014b50, 4), ...le(20, 2), ...common, ...le(0, 6), ...le(0, 4), ...le(off, 4)] /* comment, disk, internal; external; offset */), nm);
+    off += 30 + nm.length + data.length;
+  }
+  const size = central.reduce((n, b) => n + b.length, 0), count = Object.keys(files).length;
+  return new Blob([...local, ...central, new Uint8Array([...le(0x06054b50, 4), ...le(0, 4), ...le(count, 2), ...le(count, 2), ...le(size, 4), ...le(off, 4), ...le(0, 2)])]);
 }
 
 route();

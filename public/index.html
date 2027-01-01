@@ -647,7 +647,7 @@ input[type=radio]:focus-visible,input[type=checkbox]:focus-visible{outline:3px s
 .rc-count{flex:none;background:var(--teal-100);color:var(--teal-700);font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px}
 /* Dhivehi forms: answers in Faruma, right to left */
 .rc-dv,.rc-dv .dv{font-family:"Faruma Thaana","Segoe UI",system-ui,Roboto,Arial,sans-serif}
-.rc-dv .rc-head h3.dv{font-size:18px;font-weight:400}
+.rc-dv .rc-head h3.dv{font-size:18px;font-weight:700}
 .rc-dv .ans,.rc-dv .lg-l,.rc-dv .br-l,.rc-dv dd{font-size:16px}
 /* text answers */
 .ans-list{display:grid;gap:0;max-height:360px;overflow-y:auto;border:1px solid var(--line);border-radius:12px}
@@ -705,9 +705,11 @@ th{color:var(--teal-800)}
 .iv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;margin:0}
 .iv-item{padding:12px 0;border-bottom:1px dashed var(--line)}
 .iv-item.wide{grid-column:1/-1}
-.iv dt{color:var(--muted);font-size:13px;margin-bottom:4px;line-height:1.5}
+.iv dt{color:var(--teal-800);font-size:13px;font-weight:700;margin-bottom:4px;line-height:1.5}
 .iv dt.dv{font-size:14px}
-.iv dd{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.6}
+.iv dd{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.6;display:flex;gap:10px;justify-content:space-between;align-items:baseline}
+.ans .tags{display:flex;gap:6px;flex:none;align-items:baseline}
+.age-tag{flex:none;color:var(--teal-700);background:var(--teal-100);font-size:13px;font-weight:600;padding:1px 10px;border-radius:999px;white-space:nowrap}
 .iv-none{color:#b5c0bf}
 @media (max-width:600px){.iv{grid-template-columns:1fr}.pie-wrap{justify-content:center}.legend{min-width:100%}}
 
@@ -2955,8 +2957,9 @@ function syncCopies(form) {
 }
 // Age on a set day: a date-of-birth question with q.ageAt ('yyyy-mm-dd') shows "އުމުރު: N އަހަރު" under it.
 // A choice question with q.ages = { q: that question, bands: [[min, max] per option], msg } warns of a choice that doesn't fit the age.
-function ageOf(q, wrap) {
-  const d = wrap && parseDate(readAnswer(q, wrap), q.fmt || DEF_FMT.date);
+const ageOf = (q, wrap) => wrap ? ageFrom(q, readAnswer(q, wrap)) : null;
+function ageFrom(q, v) {
+  const d = q.ageAt && v && parseDate(v, q.fmt || DEF_FMT.date);
   if (!d) return null;
   const [y, m, day] = q.ageAt.split('-').map(Number);
   const n = y - d.getFullYear() - (m * 100 + day < (d.getMonth() + 1) * 100 + d.getDate() ? 1 : 0);
@@ -3197,11 +3200,16 @@ const rtlAttr = f => f.lang === 'dv' ? ' dir="rtl"' : '';
 const num = t => `<bdi dir="ltr">${t}</bdi>`;
 const pct = (n, total) => Math.round(n / total * 100);
 const FILE_ICON = svg('M6 22q-.825 0-1.413-.588T4 20V4q0-.825.588-1.413T6 2h8l6 6v12q0 .825-.588 1.413T18 22H6Zm7-13V4H6v16h12V9h-5Z');
-const fileChip = v => safeSrc(v?.url) ? `<a class="file-chip" href="${esc(v.url)}" target="_blank" rel="noopener">${FILE_ICON}<span>${esc(v.name)}</span></a>` : esc(show(v));
+// An upload is shown under the responder's name (their first short answer), not the file's own name.
+const whoOf = (f, r) => { const q = f.questions.find(q => q.type === 'short' && has(r.answers[q.id])); return q ? show(r.answers[q.id]) : ''; };
+const fileChip = (v, name) => safeSrc(v?.url) ? `<a class="file-chip" href="${esc(v.url)}" target="_blank" rel="noopener" title="${esc(v.name)}">${FILE_ICON}<span>${esc(name || v.name)}</span></a>` : esc(show(v));
+// A date of birth with an "age on" day gets the age beside it.
+const ageTag = (q, v) => { const n = ageFrom(q, v); return n == null ? '' : `<span class="age-tag ${current?.lang === 'dv' ? 'dv' : ''}">${current?.lang === 'dv' ? `${num(n)} އަހަރު` : `${n} yrs`}</span>`; };
 // Text answers: each distinct answer once, most common first, with ×n when given more than once.
-const ansList = (q, vals) => `<div class="ans-list">${q.type === 'file'
-  ? vals.map(v => `<div class="ans">${fileChip(v)}</div>`).join('')
-  : tally(vals.map(v => showAns(q, v))).map(([v, n]) => `<div class="ans"><span>${esc(v)}</span>${n > 1 ? `<span class="n">${num('×' + n)}</span>` : ''}</div>`).join('')}</div>`;
+const ansList = (f, q, list) => { const rs = list.filter(r => has(r.answers[q.id])), shownAs = new Map(rs.map(r => [showAns(q, r.answers[q.id]), r.answers[q.id]]));
+  return `<div class="ans-list">${q.type === 'file'
+  ? rs.map(r => `<div class="ans">${fileChip(r.answers[q.id], whoOf(f, r))}</div>`).join('')
+  : tally(rs.map(r => showAns(q, r.answers[q.id]))).map(([v, n]) => `<div class="ans"><span>${esc(v)}</span><span class="tags">${ageTag(q, shownAs.get(v))}${n > 1 ? `<span class="n">${num('×' + n)}</span>` : ''}</span></div>`).join('')}</div>`; };
 
 // Counts per choice, in the question's own order. Answers matching no option (old forms) are added after.
 function choiceCounts(q, vals) {
@@ -3245,7 +3253,7 @@ function summaryCard(f, q, list) {
     // ponytail: grids get a count table rather than Google's grouped bar chart.
     body = `<div class="grid-tbl"><table><thead><tr><th></th>${q.cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${q.options.map(r =>
       `<tr><th>${esc(r)}</th>${q.cols.map(c => `<td>${vals.filter(v => [v[r]].flat().includes(c)).length}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-  } else body = ansList(q, vals);
+  } else body = ansList(f, q, list);
   return `<section class="card resp-card ${f.lang === 'dv' && q !== EMAIL_Q ? 'rc-dv' : ''}"${q === EMAIL_Q ? '' : rtlAttr(f)}>
     ${rcHead(f, q, vals.length)}
     ${body}
@@ -3266,7 +3274,7 @@ function questionView(f, qs, list) {
   </section>
   <section class="card resp-card ${f.lang === 'dv' && q !== EMAIL_Q ? 'rc-dv' : ''}"${q === EMAIL_Q ? '' : rtlAttr(f)}>
     ${rcHead(f, q, vals.length)}
-    ${vals.length ? ansList(q, vals) : ''}
+    ${vals.length ? ansList(f, q, list) : ''}
   </section>`;
 }
 
@@ -3279,8 +3287,8 @@ function individualView(f, qs, list) {
   const dv = f.lang === 'dv' ? 'dv' : '';
   const shown = new Set(qs), groups = [{ head: '', qs: qs.includes(EMAIL_Q) ? [EMAIL_Q] : [] }];
   f.questions.forEach(q => { if (q.type === 'section') groups.push({ head: qLabel(q), qs: [] }); else if (shown.has(q)) groups.at(-1).qs.push(q); });
-  const who = qs.find(q => q.type === 'short' && has(r.answers[q.id]));
-  const value = (q, v) => !has(v) ? '<span class="iv-none">—</span>' : q.type === 'file' ? fileChip(v) : esc(showAns(q, v));
+  const who = whoOf(f, r);
+  const value = (q, v) => !has(v) ? '<span class="iv-none">—</span>' : q.type === 'file' ? fileChip(v, who) : `<span>${esc(showAns(q, v))}</span>${ageTag(q, v)}`;
   return `<section class="card resp-card">
     <div class="resp-nav">
       <span class="sp"></span>
@@ -3292,7 +3300,7 @@ function individualView(f, qs, list) {
   </section>
   <section class="card resp-card ind ${dv ? 'rc-dv' : ''}"${rtlAttr(f)}>
     <div class="ind-top">
-      <h2 class="${dv}">${who ? esc(show(r.answers[who.id])) : `Response ${resp.i + 1}`}</h2>
+      <h2 class="${dv}">${who ? esc(who) : `Response ${resp.i + 1}`}</h2>
       <p class="meta" dir="ltr">Submitted ${esc(new Date(r.at).toLocaleString())}${g ? ` · Score ${g.score} / ${g.total}` : ''}</p>
     </div>
     ${groups.filter(x => x.qs.length).map(x => `${x.head ? `<h4 class="iv-sec ${dv}">${esc(x.head)}</h4>` : ''}

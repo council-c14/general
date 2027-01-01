@@ -127,6 +127,9 @@ h1{font-size:24px;margin:0}
 .valid-row input{flex:1 1 120px;min-width:0;border:1px solid var(--line);border-radius:12px;padding:10px 14px}
 .valid-row input.msg{flex-basis:100%}
 .q-error{color:var(--danger);font-size:13px;margin-top:8px;unicode-bidi:plaintext}
+/* Dhivehi forms: errors in Faruma, always right to left (a message can start with a Latin "5MB") */
+[dir=rtl] :is(.q-error,.field-error){font-family:Faruma,system-ui,sans-serif;direction:rtl;unicode-bidi:isolate}
+[dir=rtl] .q-error{font-size:14px}
 .age-note{color:#1b7f3a;font-size:15px;margin-top:8px}
 /* Image merged into the card of the item below it */
 .question.block.image.merged{margin-bottom:0;border-end-start-radius:0;border-end-end-radius:0;border-bottom:1px dashed var(--line)}

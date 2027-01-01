@@ -812,7 +812,8 @@ const hasCols = t => [...GRIDS, 'table', 'multi'].includes(t);
 // Items that sit between questions but take no answer.
 const BLOCKS = { text: 'Title and description', image: 'Image', video: 'Video', section: 'Section' };
 const isQuestion = q => !(q.type in BLOCKS);
-const MAX_FILE = 2 * 1024 * 1024; // matches the server limit
+const MAX_FILE = 2 * 1024 * 1024; // form images, and answer files unless the question sets maxMB (the server takes up to 5 MB)
+const maxFile = q => (q.maxMB || 2) * 1024 * 1024;
 // tpl/: template files in public/tpl, made root-relative so they load from /edit/<id> and /f/<id> too
 const safeSrc = s => typeof s !== 'string' ? '' : s.startsWith('/api/files/') ? s : /^tpl\/[\w.-]+$/.test(s) ? '/' + s : '';
 const ytId = url => url?.match(/(?:youtu\.be\/|[?&]v=|embed\/|shorts\/)([\w-]{11})/)?.[1];
@@ -1400,7 +1401,7 @@ const TEMPLATES = [{
     TQ('radio', 'ބައިވެރިވާ ގޮފި', { half: true, options: ['ބަލައިގެން ކިޔެވުން', 'ނުބަލާ ކިޔެވުން'], choiceCols: 2, mobileCols: 1, required: true }),
     TQ('radio', 'އިޚްތިޔާރުކުރާ ކޮޅު', { half: true, options: ['ފެށޭކޮޅު', 'ނިމޭކޮޅު'], choiceCols: 2, required: true }),
     TSEC('އިޤުރާރު', { newPage: false }),
-    TQ('file', 'ބައިވެރިވާ ފަރާތުގެ އައި.ޑީ ކާޑު', { accept: PAPERS, button: 'އަޕްލޯޑު' }),
+    TQ('file', 'ބައިވެރިވާ ފަރާތުގެ އައި.ޑީ ކާޑު', { accept: PAPERS, maxMB: 5, button: 'އަޕްލޯޑު' }),
     TQ('checkbox', 'އިޤުރާރު', { options: ['މި ފޯމުގައި ބަޔާންކުރެވިފައިވާ އެންމެހާ މަޢުލޫމާތަކީ ޞައްޙަ ތެދު މަޢުލޫމާތުކަމަށް އަޅުގަނޑު އިޤުރާރުވެ އެއްބަސްވަމެވެ.\nއަދި މި ފޯމުގައި ދޮގު ނުވަތަ ޞައްޙަ ނޫން އެއްވެސް މަޢުލޫމާތެއް ފޯރުކޮށްދީފައިވާކަމަށް ސާބިތުވެއްޖެނަމަ އަޅުގަނޑު މި މުބާރާތުން ޑިސްކޮލިފައި ކުރެވޭނެކަން ޤަބޫލުކުރަމެވެ.'], required: true }),
   ],
 }];
@@ -2066,7 +2067,7 @@ app.addEventListener('change', e => {
     const name = ff.querySelector('.file-name'), file = e.target.files[0];
     name.textContent = file?.name ?? name.dataset.ph;
     delete e.target.dataset.up;
-    if (file && ff.closest('.fill') && file.size <= MAX_FILE && (!e.target.accept || accepts(e.target.accept, file))) {
+    if (file && ff.closest('.fill') && file.size <= +(e.target.dataset.max || MAX_FILE) && (!e.target.accept || accepts(e.target.accept, file))) {
       const up = upload(file).catch(() => null); // a failed upload is tried again on Submit
       preUploads.set(file, up);
       up.then(u => { if (u && e.target.files[0] === file) { e.target.dataset.up = JSON.stringify(u); saveDraft(ff.closest('.fill')); } });
@@ -2542,7 +2543,7 @@ function answerHTML(q, pre = '') {
     checkbox: cols(q.options.map((o, j) => choice(f, q, 'checkbox', o, j)).join('') + otherChoice(f, q, 'checkbox')),
     scale: `<div class="scale">${[1, 2, 3, 4, 5].map(n => `<label><input type="radio" name="${q.id}" value="${n}">${n}</label>`).join('')}</div>`,
     time: stampField('time', q.type === 'time' ? q : {}),
-    file: `<label class="file-field"><input type="file"${q.accept ? ` accept="${esc(q.accept)}"` : ''}><span class="btn ghost small file-btn ${dvAttr ? 'dv' : ''}">${ICONS.upload}${q.button ? esc(q.button) : dvAttr ? 'ފައިލް ނަންގަވާ' : 'Choose file'}</span>
+    file: `<label class="file-field"><input type="file" data-max="${maxFile(q)}"${q.accept ? ` accept="${esc(q.accept)}"` : ''}><span class="btn ghost small file-btn ${dvAttr ? 'dv' : ''}">${ICONS.upload}${q.button ? esc(q.button) : dvAttr ? 'ފައިލް ނަންގަވާ' : 'Choose file'}</span>
       <span class="file-name ${dvAttr ? 'dv' : ''}" data-ph="${dvAttr ? 'އެއްވެސް ފައިލެއް ނަންގަވާފައި ނެތް' : 'No file chosen'}">${dvAttr ? 'އެއްވެސް ފައިލެއް ނަންގަވާފައި ނެތް' : 'No file chosen'}</span></label>`,
     // Signature: drawn on the pad, or a photo of one chosen instead; whichever came last is the answer.
     sign: `<div class="sign"><canvas class="sign-pad" width="600" height="300" aria-label="${dvAttr ? 'ސޮއި' : 'Signature pad'}"></canvas>
@@ -2930,7 +2931,7 @@ function applyLogic(form) {
 // Live checks (as you type or leave a field) leave an empty required question alone; Next and Submit flag it, and it stays marked until answered.
 function checkQ(q, wrap, live = false) {
   const v = readAnswer(q, wrap);
-  const tooBig = v instanceof File && v.size > MAX_FILE;
+  const tooBig = v instanceof File && v.size > maxFile(q) && (q.maxMB || 2);
   const badType = v instanceof File && !!q.accept && !accepts(q.accept, v);
   const rule = ruleError(q, v) || (badType ? (current.lang === 'dv' ? 'މި ބާވަތުގެ ފައިލެއް ބަލައެއް ނުގަނެވޭނެ' : 'This type of file is not accepted.') : '');
   const qe = wrap.querySelector('.q-error');
@@ -2979,7 +2980,7 @@ function collect(scope) {
   });
   const err = app.querySelector('.field-error');
   const dv = current.lang === 'dv';
-  err.textContent = big ? (dv ? 'އަޕްލޯޑް ކުރައްވާ ފައިލް 2mb އަށްވުރެ ކުޑަ ވާންޖެހޭނެ' : 'Files must be 2 MB or smaller.')
+  err.textContent = big ? (dv ? `އަޕްލޯޑް ކުރައްވާ ފައިލް ${big}mb އަށްވުރެ ކުޑަ ވާންޖެހޭނެ` : `Files must be ${big} MB or smaller.`)
     : (dv ? 'ފާހަގަކުރެވިފައިވާ ސުވާލުތަކަށް ޖަވާބު ދެއްވާ' : 'Please answer the highlighted questions.');
   err.hidden = !firstBad;
   firstBad?.closest('details:not([open])')?.setAttribute('open', ''); // a folded section opens to show it

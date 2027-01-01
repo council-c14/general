@@ -5,10 +5,10 @@
 const json = (data, status = 200) => Response.json(data, { status });
 // Uploaded files (answers and form images) live in D1. A row holds at most about 2 MB, so a file is kept in 1 MB parts:
 // the first in `files`, the rest in `file_parts` by sequence number.
-// ponytail: files stop at 2 MB; move them to an R2 bucket for bigger ones.
+// ponytail: files stop at 5 MB; move them to an R2 bucket for bigger ones.
 const FILES = 'CREATE TABLE IF NOT EXISTS files (id TEXT PRIMARY KEY, form_id TEXT NOT NULL, name TEXT NOT NULL, type TEXT NOT NULL, data BLOB NOT NULL)';
 const PARTS = 'CREATE TABLE IF NOT EXISTS file_parts (id TEXT NOT NULL, seq INTEGER NOT NULL, data BLOB NOT NULL, PRIMARY KEY (id, seq))';
-const MAX_FILE = 2 * 1024 * 1024;
+const MAX_FILE = 5 * 1024 * 1024;
 const PART = 1000 * 1000;
 const tables = db => db.batch([db.prepare(FILES), db.prepare(PARTS)]);
 

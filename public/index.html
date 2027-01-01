@@ -3316,7 +3316,7 @@ function individualView(f, qs, list) {
 
 app.addEventListener('click', e => {
   const b = e.target.closest('[data-act^=resp-]');
-  if (!b || b.tagName === 'SELECT') return;
+  if (!b || ['SELECT', 'INPUT'].includes(b.tagName)) return;
   const key = resp.tab === 'individual' ? 'i' : 'q';
   if (b.dataset.act === 'resp-tab') resp.tab = b.dataset.tab;
   if (b.dataset.act === 'resp-prev') resp[key]--;

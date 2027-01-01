@@ -618,6 +618,11 @@ input[type=radio]:focus-visible,input[type=checkbox]:focus-visible{outline:3px s
 .sign-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px}
 .thanks{text-align:center;padding:40px 24px}
 .thanks h2{color:var(--teal-800);margin-top:0}
+/* Islamic theme, after Submit: the card rises in and a star badge with a tick pops */
+.thanks.islamic{animation:rise-in .4s ease-out}
+.done-badge{display:block;width:72px;height:72px;margin:0 auto 14px;animation:tick-pop .5s .15s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes rise-in{from{opacity:0;transform:translateY(12px)}}
+@media (prefers-reduced-motion:reduce){.thanks.islamic,.done-badge{animation:none}}
 .thanks h2.dv{margin-bottom:0;line-height:1.3}
 .thanks h2.dv + p{margin-top:4px}
 /* Messages may be English or Dhivehi; each runs in its own text's direction, so the full stop lands at the end. */
@@ -2630,7 +2635,8 @@ function renderFill(done = false, answers = null) {
   const dv = f.lang === 'dv' ? 'dv' : ''; // Dhivehi wording and font on buttons and messages
   if (done) {
     return shell(`
-      <section class="card thanks">
+      <section class="card thanks${f.settings?.theme === 'islamic' ? ' islamic' : ''}">
+        ${f.settings?.theme === 'islamic' ? `<svg class="done-badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.00 1.40L15.10 4.50L19.50 4.50L19.50 8.90L22.60 12.00L19.50 15.10L19.50 19.50L15.10 19.50L12.00 22.60L8.90 19.50L4.50 19.50L4.50 15.10L1.40 12.00L4.50 8.90L4.50 4.50L8.90 4.50Z" fill="#0d6666" stroke="#d4af37" stroke-width="1.2" stroke-linejoin="round"/><path d="M8 12.3l2.6 2.6L16 9.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>` : ''}
         <h2 class="${dv}">${dv ? 'ޝުކުރިއްޔާ!' : 'Thank you'}</h2>
         <p class="${dv}">${esc(s.confirm.trim() || (dv ? 'ތިޔަ ފަރާތުގެ ހުށަހެޅުން ރެކޯޑްކުރެވިއްޖެ.' : 'Your response has been recorded.'))}</p>
         ${s.quiz && s.showScore && answers ? scoreHTML(grade(f, answers)) : ''}

@@ -412,7 +412,7 @@ input[type=radio]:focus-visible,input[type=checkbox]:focus-visible{outline:3px s
 .fill.islamic .dd-opt:has(input:checked)::before{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12.00 1.40L15.10 4.50L19.50 4.50L19.50 8.90L22.60 12.00L19.50 15.10L19.50 19.50L15.10 19.50L12.00 22.60L8.90 19.50L4.50 19.50L4.50 15.10L1.40 12.00L4.50 8.90L4.50 4.50L8.90 4.50Z' fill='%230d6666' stroke='%23b8913a' stroke-width='1.6' stroke-linejoin='round'/%3E%3Ccircle cx='12' cy='12' r='2.6' fill='%23d4af37'/%3E%3C/svg%3E") center/100% no-repeat}
 .fill.islamic .dd-opt:hover,.fill.islamic .dd-opt:has(input:checked){background:#f7f0dd}
 /* Islamic theme: section headings on a faint gold star lattice, a gold edge, a gold star before the heading */
-.fill.islamic .block.section{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12.00 1.40L15.10 4.50L19.50 4.50L19.50 8.90L22.60 12.00L19.50 15.10L19.50 19.50L15.10 19.50L12.00 22.60L8.90 19.50L4.50 19.50L4.50 15.10L1.40 12.00L4.50 8.90L4.50 4.50L8.90 4.50Z' fill='none' stroke='%23d4af37' stroke-opacity='.22' stroke-width='.8'/%3E%3C/svg%3E") 0 0/36px 36px,var(--teal-800);box-shadow:inset 0 0 0 1px rgba(212,175,55,.55),0 1px 3px rgba(0,0,0,.12)}
+.fill.islamic .block.section{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12.00 1.40L15.10 4.50L19.50 4.50L19.50 8.90L22.60 12.00L19.50 15.10L19.50 19.50L15.10 19.50L12.00 22.60L8.90 19.50L4.50 19.50L4.50 15.10L1.40 12.00L4.50 8.90L4.50 4.50L8.90 4.50Z' fill='none' stroke='%23d4af37' stroke-opacity='.1' stroke-width='.8'/%3E%3C/svg%3E") 0 0/36px 36px,var(--teal-800);box-shadow:inset 0 0 0 1px rgba(212,175,55,.55),0 1px 3px rgba(0,0,0,.12)}
 .fill.islamic .block.section .q-label::before{content:"";display:inline-block;width:.9em;height:.9em;margin-inline-end:10px;vertical-align:-.1em;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12.00 1.40L15.10 4.50L19.50 4.50L19.50 8.90L22.60 12.00L19.50 15.10L19.50 19.50L15.10 19.50L12.00 22.60L8.90 19.50L4.50 19.50L4.50 15.10L1.40 12.00L4.50 8.90L4.50 4.50L8.90 4.50Z' fill='%23d4af37'/%3E%3Ccircle cx='12' cy='12' r='3' fill='%230a4f51'/%3E%3C/svg%3E") center/contain no-repeat}
 .fill.islamic .fold-btn{background:rgba(212,175,55,.14);box-shadow:inset 0 0 0 1.5px rgba(212,175,55,.7)}
 .fill.islamic .fold-btn svg{fill:#f3dfa6}
@@ -496,8 +496,11 @@ input[type=radio]:focus-visible,input[type=checkbox]:focus-visible{outline:3px s
 .fill-head .desc{color:var(--muted);margin:8px 0 0}
 /* A small, faded line above the title (an event's name over the form's name) */
 .kicker{color:var(--muted);font-size:18px;margin-bottom:2px}
-.subtitle{color:var(--muted);font-size:20px;margin-top:4px}
-@media (max-width:600px){.subtitle{font-size:16px}}
+.subtitle{color:var(--muted);font-size:24px;margin-top:4px}
+/* A heading split as "Event – Form name": both lines stay on one line, shrunk to fit by fitLines() from these sizes */
+.fill-head .one-line{white-space:nowrap;overflow:hidden}
+.fill-head h1.one-line.dv.eam{font-size:32px}
+@media (max-width:600px){.subtitle{font-size:20px}}
 .kicker-input{display:block;width:100%;border:0;border-bottom:1px dashed var(--line);text-align:center;color:var(--muted);font-size:16px;padding:4px 0;outline:none;background:none}
 .answer .q-label{font-size:16px;font-weight:600;margin-bottom:12px}
 /* Choice questions left without text: the options take the question's place and style */
@@ -649,7 +652,6 @@ th{color:var(--teal-800)}
 
 @media (max-width:600px){
   /* Phones: the form's heading stays on one line, section headings a size down */
-  .fill-head h1.dv{white-space:nowrap;font-size:min(26px, calc((100vw - 96px) / 13.5))}
   .fill .block.section .q-label.dv.eam,.fill .has-link .q-label.dv.eam{font-size:17px}
   .brand-card{padding:8px 16px 10px}
   .brand-card img{height:36px}
@@ -2634,8 +2636,8 @@ function renderFill(done = false, answers = null) {
     <form class="card fill${f.settings?.theme === 'islamic' ? ' islamic' : ''}" novalidate>
       <section class="fill-head">
         ${f.kicker ? `<div class="kicker${f.lang === 'dv' ? ' dv head" dir="rtl' : ''}">${esc(f.kicker)}</div>` : ''}
-        ${localized(f, 'h1', title || untitled(f), f.titleDv, headCls(f, 'titleFont', 'eamaan'), '', clean)}
-        ${sub ? `<div class="subtitle${f.lang === 'dv' ? ' dv head" dir="rtl' : ''}">${esc(sub)}</div>` : ''}
+        ${localized(f, 'h1', title || untitled(f), f.titleDv, `${headCls(f, 'titleFont', 'eamaan')}${sub ? ' one-line' : ''}`, '', clean)}
+        ${sub ? `<div class="subtitle one-line${f.lang === 'dv' ? ' dv head" dir="rtl' : ''}">${esc(sub)}</div>` : ''}
         ${f.description || f.descriptionDv ? localized(f, 'div', f.description, f.descriptionDv, `desc ${justCls(f.descJustify)}`, '', clean) : ''}
       </section>
       <div class="fill-body">${pages.map(p => `<div class="page" data-goto="${esc(p.goto)}" hidden>${p.secs.map((sec, k) => k
@@ -2651,6 +2653,8 @@ function renderFill(done = false, answers = null) {
       </div>
     </form>`, fillBar());
   showPage(app.querySelector('.fill'), 0);
+  fitLines();
+  document.fonts?.ready.then(fitLines); // again once the heading font has loaded
   markThaana(app.querySelector('.fill'));
   loadDraft(app.querySelector('.fill'));
   applyLogic(app.querySelector('.fill'));
@@ -2866,6 +2870,16 @@ function ageError(q, v, wrap) {
   const band = q.ages?.bands[j];
   return age != null && band && (age < band[0] || age > band[1]) ? q.ages.msg : '';
 }
+// Shrinks each .one-line heading until it fits its line (from its CSS size), so no phone wraps it.
+function fitLines() {
+  app.querySelectorAll('.one-line').forEach(el => {
+    el.style.fontSize = '';
+    const over = el.scrollWidth / el.clientWidth;
+    if (over > 1) el.style.fontSize = `${Math.floor(parseFloat(getComputedStyle(el).fontSize) / over * 0.98 * 10) / 10}px`;
+  });
+}
+document.fonts?.ready.then(fitLines);
+addEventListener('resize', fitLines);
 function applyLogic(form) {
   syncCopies(form);
   current.questions.forEach(q => {

@@ -1296,7 +1296,7 @@ async function renderHome() {
       <div class="meta">${isUnpub(f.id) ? 'Not published · ' : ''}${f.questions.filter(isQuestion).length} question${f.questions.filter(isQuestion).length === 1 ? '' : 's'} · ${f.responseCount} response${f.responseCount === 1 ? '' : 's'}</div>
       <div class="actions">
         <a class="btn ghost small" href="#/responses/${f.id}">Responses</a>
-        <a class="btn ghost small icon-only" href="#/preview/${f.id}" title="Preview" aria-label="Preview">${ICONS.eye}</a>
+        <a class="btn ghost small" href="#/preview/${f.id}">Preview</a>
         <button class="btn ghost small" data-act="del-form" data-id="${f.id}">Delete</button>
       </div>
     </article>`;

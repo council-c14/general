@@ -814,6 +814,7 @@ const BLOCKS = { text: 'Title and description', image: 'Image', video: 'Video', 
 const isQuestion = q => !(q.type in BLOCKS);
 const MAX_FILE = 2 * 1024 * 1024; // form images, and answer files unless the question sets maxMB (the server takes up to 5 MB)
 const maxFile = q => (q.maxMB || 2) * 1024 * 1024;
+const bigMsg = mb => current.lang === 'dv' ? `${mb}MB އަށް ވުރެ ސައިޒް ކުޑަ ފައިލްއެއް ނަންގަވާ` : `Choose a file smaller than ${mb} MB.`;
 // tpl/: template files in public/tpl, made root-relative so they load from /edit/<id> and /f/<id> too
 const safeSrc = s => typeof s !== 'string' ? '' : s.startsWith('/api/files/') ? s : /^tpl\/[\w.-]+$/.test(s) ? '/' + s : '';
 const ytId = url => url?.match(/(?:youtu\.be\/|[?&]v=|embed\/|shorts\/)([\w-]{11})/)?.[1];
@@ -1383,7 +1384,7 @@ const TEMPLATES = [{
   description: '',
   settings: { hideTags: true, navLeft: true, thaanaKeys: true, theme: 'islamic' },
   questions: () => [
-    { ...newBlock('text'), text: 'މުބާރާތުގެ ގަވާއިދު', font: 'eamaan', link: { href: 'tpl/quran-1448-gavaaidhu.pdf', label: 'ބައްލަވައިލެއްވުމަށް' } },
+    { ...newBlock('text'), text: 'މުބާރާތުގެ ގަވާއިދު', font: 'eamaan', link: { href: 'tpl/quran-1448-gavaaidhu.pdf', label: 'ބައްލަވާލައްވާ' } },
     TSEC('ބައިވެރިވާ ފަރާތުގެ މަޢުލޫމާތު', { newPage: false }),
     TQ('short', 'ފުރިހަމަ ނަން', { required: true }),
     TQ('short', 'އައި.ޑީ ކާޑު ނަންބަރު', { half: true, required: true, latin: true, ...MATCH('A\\d{6}', 'ރަނގަޅު އައި.ޑީ ކާޑު ނަންބަރެއް ލިޔުއްވާ (މިސާލު: A123456)') }),
@@ -2933,7 +2934,8 @@ function checkQ(q, wrap, live = false) {
   const v = readAnswer(q, wrap);
   const tooBig = v instanceof File && v.size > maxFile(q) && (q.maxMB || 2);
   const badType = v instanceof File && !!q.accept && !accepts(q.accept, v);
-  const rule = ruleError(q, v) || (badType ? (current.lang === 'dv' ? 'މި ބާވަތުގެ ފައިލެއް ބަލައެއް ނުގަނެވޭނެ' : 'This type of file is not accepted.') : '');
+  const rule = ruleError(q, v) || (badType ? (current.lang === 'dv' ? 'މި ބާވަތުގެ ފައިލެއް ބަލައެއް ނުގަނެވޭނެ' : 'This type of file is not accepted.') : '')
+    || (tooBig ? bigMsg(tooBig) : '');
   const qe = wrap.querySelector('.q-error');
   const warn = !rule && ageError(q, v, wrap); // shown, but the form still goes through
   if (qe) Object.assign(qe, { textContent: rule || warn, hidden: !(rule || warn) });
@@ -2980,7 +2982,7 @@ function collect(scope) {
   });
   const err = app.querySelector('.field-error');
   const dv = current.lang === 'dv';
-  err.textContent = big ? (dv ? `އަޕްލޯޑް ކުރައްވާ ފައިލް ${big}mb އަށްވުރެ ކުޑަ ވާންޖެހޭނެ` : `Files must be ${big} MB or smaller.`)
+  err.textContent = big ? bigMsg(big)
     : (dv ? 'ފާހަގަކުރެވިފައިވާ ސުވާލުތަކަށް ޖަވާބު ދެއްވާ' : 'Please answer the highlighted questions.');
   err.hidden = !firstBad;
   firstBad?.closest('details:not([open])')?.setAttribute('open', ''); // a folded section opens to show it

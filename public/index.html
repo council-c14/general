@@ -1389,7 +1389,7 @@ const TEMPLATES = [{
   questions: () => [
     { ...newBlock('text'), text: 'މުބާރާތުގެ ގަވާއިދު', font: 'eamaan', link: { href: 'tpl/quran-1448-gavaaidhu.pdf', label: 'ބައްލަވާލައްވާ' } },
     TSEC('ބައިވެރިވާ ފަރާތުގެ މަޢުލޫމާތު', { newPage: false }),
-    TQ('short', 'ފުރިހަމަ ނަން', { required: true }),
+    TQ('short', 'ފުރިހަމަ ނަން - އައި.ޑީ ކާޑުގައި ވާގޮތަށް', { required: true }),
     TQ('short', 'އައި.ޑީ ކާޑު ނަންބަރު', { half: true, required: true, latin: true, ...MATCH('A\\d{6}', 'ރަނގަޅު އައި.ޑީ ކާޑު ނަންބަރެއް ލިޔުއްވާ (މިސާލު: A123456)') }),
     TQ('radio', 'ޖިންސު', { half: true, options: ['އަންހެން', 'ފިރިހެން'], choiceCols: 2, required: true }),
     TQ('radio', 'އަޅުގަނޑަކީ ށ. މާއުނގޫދޫގައި ...', { id: 'tpl-q-local', options: ['ރަށްވެހިވެފައިވާ ފަރާތެއް\n(ދާއިމީ އެޑްރެސް: ށ. މާއުނގޫދޫ)', 'ދިރިއުޅެމުންދާ ފަރާތެއް'], required: true }),

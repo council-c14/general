@@ -2903,7 +2903,13 @@ function toThaana(el) {
 function markThaana(form) {
   if (!current.settings?.thaanaKeys) return;
   current.questions.filter(q => !q.latin).forEach(q => form.querySelectorAll(`[data-qid="${q.id}"] :is(input[type=text]:not(.date-text):not(.num), textarea)`)
-    .forEach(el => Object.assign(el, { dir: 'rtl', lang: 'dv', spellcheck: false, autocapitalize: 'off' }).setAttribute('data-thaana', '')));
+    .forEach(el => {
+      // Suggestions off, so phone keyboards put each key in at once: while a word is still "being typed" a fili on its own
+      // may not show until the next akuru. ponytail: not reproducible off a real phone, so untested there.
+      Object.assign(el, { dir: 'rtl', lang: 'dv', spellcheck: false, autocapitalize: 'off', autocomplete: 'off' });
+      el.setAttribute('autocorrect', 'off');
+      el.setAttribute('data-thaana', '');
+    }));
 }
 app.addEventListener('compositionend', e => { // phone keyboards that compose words: converted once the word is done
   if (!e.target.matches?.('[data-thaana]')) return;

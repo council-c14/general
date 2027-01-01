@@ -395,6 +395,11 @@ input[type=checkbox]:checked{
   border-color:var(--teal-700);background:var(--teal-700) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-6.5' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat;
 }
 input[type=radio]:focus-visible,input[type=checkbox]:focus-visible{outline:3px solid var(--teal-100);outline-offset:2px}
+/* Islamic theme (settings.theme 'islamic'): radio buttons are eight-pointed stars, gold outline, teal when picked */
+.fill.islamic input[type=radio]{width:24px;height:24px;border:0;border-radius:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='white' stroke='%23b8913a' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M12.00 1.40L15.10 4.50L19.50 4.50L19.50 8.90L22.60 12.00L19.50 15.10L19.50 19.50L15.10 19.50L12.00 22.60L8.90 19.50L4.50 19.50L4.50 15.10L1.40 12.00L4.50 8.90L4.50 4.50L8.90 4.50Z'/%3E%3C/g%3E%3Ccircle cx='12' cy='12' r='0'/%3E%3C/svg%3E") center/100% no-repeat}
+.fill.islamic input[type=radio]:checked{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='%230d6666' stroke='%23b8913a' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M12.00 1.40L15.10 4.50L19.50 4.50L19.50 8.90L22.60 12.00L19.50 15.10L19.50 19.50L15.10 19.50L12.00 22.60L8.90 19.50L4.50 19.50L4.50 15.10L1.40 12.00L4.50 8.90L4.50 4.50L8.90 4.50Z'/%3E%3C/g%3E%3Ccircle cx='12' cy='12' r='2.6' fill='%23d4af37'/%3E%3C/svg%3E") center/100% no-repeat}
+.fill.islamic .choice > input[type=radio]{margin-top:-1px}
+.opt-note{color:var(--muted)} /* a line in brackets under an option */
 
 /* Cards */
 .card{background:#fff;border-radius:16px;box-shadow:0 4px 18px rgba(0,0,0,.18);padding:22px 24px;margin-bottom:14px}
@@ -471,6 +476,7 @@ input[type=radio]:focus-visible,input[type=checkbox]:focus-visible{outline:3px s
 /* A small, faded line above the title (an event's name over the form's name) */
 .kicker{color:var(--muted);font-size:18px;margin-bottom:2px}
 .subtitle{color:var(--muted);font-size:20px;margin-top:4px}
+@media (max-width:600px){.subtitle{font-size:16px}}
 .kicker-input{display:block;width:100%;border:0;border-bottom:1px dashed var(--line);text-align:center;color:var(--muted);font-size:16px;padding:4px 0;outline:none;background:none}
 .answer .q-label{font-size:16px;font-weight:600;margin-bottom:12px}
 /* Choice questions left without text: the options take the question's place and style */
@@ -1341,7 +1347,7 @@ const TEMPLATES = [{
   lang: 'dv',
   title: 'މާއުނގޫދޫ ރަންތަރި ޤުރުއާން މުބާރާތް 1448 – ބައިވެރިވުމަށް އެދޭ ފޯމު',
   description: '',
-  settings: { hideTags: true, navLeft: true, thaanaKeys: true },
+  settings: { hideTags: true, navLeft: true, thaanaKeys: true, theme: 'islamic' },
   questions: () => [
     { ...newBlock('text'), text: 'މުބާރާތުގެ ގަވާއިދު', font: 'eamaan', link: { href: 'tpl/quran-1448-gavaaidhu.pdf', label: 'ބައްލަވައިލެއްވުމަށް' } },
     TSEC('ބައިވެރިވާ ފަރާތުގެ މަޢުލޫމާތު', { newPage: false }),
@@ -2421,8 +2427,9 @@ async function copyLink(view = 'fill', msg = 'Responder link copied') {
 
 const HIDEABLE = ['radio', 'checkbox', 'dropdown'];
 const OTHER = '__other'; // value of the "Other" choice; the answer is the text typed next to it
+const optFmt = t => esc(t).replace(/\n(\([^\n]*\))/g, '\n<span class="opt-note">$1</span>'); // a bracketed line under an option shows faded
 const choice = (f, q, type, o, j) => q.hidden?.includes(j) ? '' :
-  `<label class="choice" data-j="${j}"><input type="${type}" name="${q.id}" value="${esc(o)}" ${String(q.def ?? '') === String(j) ? 'checked' : ''}><span>${localized(f, 'div', o, q.optionsDv?.[j])}</span></label>`;
+  `<label class="choice" data-j="${j}"><input type="${type}" name="${q.id}" value="${esc(o)}" ${String(q.def ?? '') === String(j) ? 'checked' : ''}><span>${localized(f, 'div', o, q.optionsDv?.[j], '', '', optFmt)}</span></label>`;
 const otherChoice = (f, q, type) => q.other ? `<label class="choice other"><input type="${type}" name="${q.id}" value="${OTHER}"><span${f.lang === 'dv' ? ' class="dv"' : ''}>${otherLabel(f)}:</span>
   <input type="text" class="other-text${f.lang === 'dv' ? ' dv" dir="rtl' : ''}" aria-label="${otherLabel(f)}"></label>` : '';
 
@@ -2603,7 +2610,7 @@ function renderFill(done = false, answers = null) {
   const cut = !f.kicker && f.title?.indexOf(' – ') > 0 ? f.title.indexOf(' – ') : -1;
   const [title, sub] = cut < 0 ? [f.title, ''] : [f.title.slice(0, cut), plain(f.title.slice(cut + 3))];
   shell(`
-    <form class="card fill" novalidate>
+    <form class="card fill${f.settings?.theme === 'islamic' ? ' islamic' : ''}" novalidate>
       <section class="fill-head">
         ${f.kicker ? `<div class="kicker${f.lang === 'dv' ? ' dv head" dir="rtl' : ''}">${esc(f.kicker)}</div>` : ''}
         ${localized(f, 'h1', title || untitled(f), f.titleDv, headCls(f, 'titleFont', 'eamaan'), '', clean)}
